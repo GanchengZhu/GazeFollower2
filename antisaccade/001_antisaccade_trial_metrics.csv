@@ -1,0 +1,33 @@
+﻿trial,block,task,paradigm,target_side,trigger,baseline_x,baseline_y,dx_at_onset,srt_ms,correction_ms,peak_vel_px_s,max_goal_dx,max_err_dx,land_x,land_y,outcome
+1,1,Prosaccade,Gap,Right,202,773.46,491.53,-12.71,215.22,,6295.2,476.5,12.7,1246.21,439.46,Correct
+2,1,Prosaccade,Overlap,Left,203,755.22,427.3,-3.65,217.01,,6758.0,470.7,19.8,290.6,463.48,Correct
+3,1,Prosaccade,Overlap,Right,204,767.69,447.1,-8.7,193.35,,6895.8,490.0,12.5,1250.05,427.47,Correct
+4,1,Prosaccade,Gap,Right,202,790.04,436.89,-21.74,214.76,,9414.4,446.8,21.7,1221.7,413.27,Correct
+5,1,Prosaccade,Overlap,Right,204,750.17,464.1,1.19,209.2,,6976.7,527.6,5.7,1242.67,442.24,Correct
+6,1,Prosaccade,Gap,Left,201,748.48,450.41,14.71,13.45,,7456.4,544.7,14.7,250.06,477.31,Anticipatory / Fixation Break
+7,1,Prosaccade,Gap,Left,201,750.0,478.62,-3.72,75.06,,12308.1,515.9,419.2,264.64,452.14,Anticipatory / Fixation Break
+8,1,Prosaccade,Overlap,Right,204,777.83,412.09,-1.73,200.53,,6867.1,477.6,25.7,1185.87,458.77,Correct
+9,1,Prosaccade,Gap,Left,201,744.62,428.49,11.82,82.24,,7707.0,502.5,12.6,284.53,430.94,Correct
+10,1,Prosaccade,Gap,Right,202,766.45,415.8,428.55,0.0,,680.8,467.3,-402.0,1228.65,479.94,Anticipatory / Fixation Break
+11,1,Prosaccade,Overlap,Left,203,768.93,424.78,-8.23,210.57,,6712.4,529.4,-5.8,248.47,448.38,Correct
+12,1,Prosaccade,Overlap,Right,204,751.82,471.23,16.07,261.39,,4080.4,490.3,-7.4,1230.03,487.25,Correct
+13,1,Prosaccade,Gap,Left,201,744.32,468.95,17.42,181.94,,6202.4,497.5,29.6,268.47,470.67,Correct
+14,1,Prosaccade,Overlap,Left,203,762.81,448.22,-14.44,221.79,,5062.7,483.6,-4.9,303.43,450.64,Correct
+15,1,Prosaccade,Gap,Right,202,762.04,474.24,-8.41,196.51,,6180.6,466.7,14.7,1207.75,454.73,Correct
+16,1,Prosaccade,Overlap,Left,203,765.53,445.52,-5.04,210.93,,5951.6,507.5,-5.0,269.1,467.5,Correct
+17,2,Antisaccade,Overlap,Right,214,800.73,553.2,-5.37,474.94,,6293.3,525.8,75.3,378.95,387.49,Correct
+18,2,Antisaccade,Overlap,Left,213,757.48,499.95,-8.74,345.83,,4715.8,493.4,10.7,1093.98,463.84,Correct
+19,2,Antisaccade,Overlap,Right,214,764.37,469.2,-11.74,358.3,,7001.6,587.1,-2.5,184.52,410.56,Correct
+20,2,Antisaccade,Gap,Left,211,774.92,482.15,-27.74,195.85,321.54,10909.8,588.6,275.0,1332.66,513.1,Self-Corrected Error
+21,2,Antisaccade,Gap,Right,212,765.47,451.99,-1.17,170.4,,9166.7,568.3,62.9,310.19,486.79,Correct
+22,2,Antisaccade,Gap,Right,212,774.1,466.13,-0.96,95.48,418.17,17236.5,606.3,414.9,241.63,503.42,Self-Corrected Error
+23,2,Antisaccade,Overlap,Left,213,771.66,488.57,-14.22,214.67,377.47,9160.1,483.7,424.3,1223.74,445.49,Self-Corrected Error
+24,2,Antisaccade,Gap,Left,211,750.63,484.15,5.7,173.09,425.28,11909.4,613.8,282.3,1351.46,450.5,Self-Corrected Error
+25,2,Antisaccade,Overlap,Left,213,785.95,437.49,-15.95,204.36,449.16,7255.7,545.2,351.7,1301.58,502.74,Self-Corrected Error
+26,2,Antisaccade,Gap,Left,211,730.41,441.66,21.55,287.02,,10551.2,678.1,-20.6,1376.88,439.15,Correct
+27,2,Antisaccade,Overlap,Left,213,762.23,468.81,3.85,201.81,,9710.4,710.9,-1.1,1438.57,462.8,Correct
+28,2,Antisaccade,Overlap,Right,214,755.24,475.29,12.35,303.97,,7215.1,526.9,12.6,339.43,431.43,Correct
+29,2,Antisaccade,Gap,Right,212,784.45,446.85,-14.07,229.34,428.59,20192.2,573.4,466.2,258.97,493.56,Self-Corrected Error
+30,2,Antisaccade,Gap,Left,211,807.02,489.26,-38.65,202.51,321.51,10498.5,526.8,257.7,1282.58,463.41,Self-Corrected Error
+31,2,Antisaccade,Gap,Right,212,750.23,638.71,11.82,124.06,,5793.2,527.5,11.8,244.99,440.51,Correct
+32,2,Antisaccade,Overlap,Right,214,762.14,449.99,3.61,338.58,,8309.2,553.3,4.5,268.13,478.32,Correct

@@ -1,0 +1,1464 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>正向与反向眼跳实验 (Gap / Overlap) — jsPsych + GazeFollower2</title>
+
+  <!-- jsPsych 7.3.4 样式与核心插件（国内稳定节点 fastly.jsdelivr.net） -->
+  <link rel="stylesheet" href="https://fastly.jsdelivr.net/npm/jspsych@7.3.4/css/jspsych.css" />
+  <script src="https://fastly.jsdelivr.net/npm/jspsych@7.3.4/dist/index.browser.min.js"></script>
+  <script src="https://fastly.jsdelivr.net/npm/@jspsych/plugin-html-button-response@1.1.3/dist/index.browser.min.js"></script>
+  <script src="https://fastly.jsdelivr.net/npm/@jspsych/plugin-html-keyboard-response@1.1.3/dist/index.browser.min.js"></script>
+  <script src="https://fastly.jsdelivr.net/npm/@jspsych/plugin-call-function@1.1.3/dist/index.browser.min.js"></script>
+  <script src="https://fastly.jsdelivr.net/npm/@jspsych/plugin-survey-text@1.1.3/dist/index.browser.min.js"></script>
+
+  <!-- SheetJS (.xlsx 导出，使用 defer 避免阻塞首屏渲染)，主源失败自动回退国内静态库，若均失败则在导出时降级为 UTF-8 BOM CSV -->
+  <script
+    defer
+    src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"
+    onerror="(function(){var s=document.createElement('script');s.src='https://cdn.staticfile.net/xlsx/0.18.5/xlsx.full.min.js';document.head.appendChild(s);})();"
+  ></script>
+
+  <style>
+    :root {
+      --bg-canvas: #f4f5f7;
+      --card-bg: #ffffff;
+      --text-main: #1f2937;
+      --text-sub: #4b5563;
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --accent-red: #dc2626;
+      --accent-green: #059669;
+      --border: #e5e7eb;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      background-color: var(--bg-canvas);
+      color: var(--text-main);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      overflow-x: hidden;
+    }
+
+    .jspsych-display-element {
+      background-color: var(--bg-canvas);
+      color: var(--text-main);
+    }
+
+    #jspsych-target {
+      width: 100%;
+      min-height: 100vh;
+    }
+
+    /* 通用卡片容器 */
+    .exp-card {
+      max-width: 760px;
+      margin: 0 auto;
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 32px 36px;
+      box-shadow: 0 8px 28px rgba(15, 23, 42, 0.06);
+      text-align: left;
+      line-height: 1.75;
+    }
+
+    .exp-card h1, .exp-card h2 {
+      margin-top: 0;
+      color: #111827;
+      text-align: center;
+    }
+
+    .exp-badge {
+      display: inline-block;
+      padding: 4px 12px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 600;
+      margin-bottom: 12px;
+    }
+
+    .badge-pro {
+      background: #dbeafe;
+      color: #1d4ed8;
+    }
+
+    .badge-anti {
+      background: #fee2e2;
+      color: #b91c1c;
+    }
+
+    .instruction-box {
+      background: #f8fafc;
+      border-left: 4px solid var(--primary);
+      border-radius: 8px;
+      padding: 14px 18px;
+      margin: 16px 0;
+      font-size: 15px;
+    }
+
+    .instruction-box.anti {
+      border-left-color: var(--accent-red);
+      background: #fef2f2;
+    }
+
+    /* 组块指导语示意图 */
+    .schematic-stage {
+      position: relative;
+      width: 100%;
+      height: 130px;
+      background: var(--bg-canvas);
+      border: 1px dashed #cbd5e1;
+      border-radius: 10px;
+      margin: 18px 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .schematic-cross {
+      font-size: 28px;
+      font-weight: 700;
+      color: #111827;
+    }
+
+    .schematic-dot {
+      position: absolute;
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: var(--accent-red);
+      top: 50%;
+      transform: translate(-50%, -50%);
+    }
+
+    .schematic-dot.right {
+      left: 80%;
+    }
+
+    .schematic-target-ring {
+      position: absolute;
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      border: 3px dashed var(--accent-green);
+      top: 50%;
+      transform: translate(-50%, -50%);
+    }
+
+    .schematic-target-ring.right {
+      left: 80%;
+    }
+
+    .schematic-target-ring.left {
+      left: 20%;
+    }
+
+    .schematic-label {
+      position: absolute;
+      bottom: 10px;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-sub);
+    }
+
+    .key-hint {
+      text-align: center;
+      margin-top: 22px;
+      font-size: 16px;
+      font-weight: 600;
+      color: #111827;
+    }
+
+    .key-cap {
+      display: inline-block;
+      padding: 3px 12px;
+      margin: 0 4px;
+      border: 1px solid #9ca3af;
+      border-bottom-width: 3px;
+      border-radius: 6px;
+      background: #ffffff;
+      font-family: monospace;
+      font-size: 15px;
+    }
+
+    /* 美化 jsPsych 按钮 */
+    .jspsych-btn {
+      background-color: var(--primary);
+      color: #ffffff;
+      border: none;
+      border-radius: 8px;
+      padding: 12px 26px;
+      font-size: 16px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background-color 0.15s ease;
+    }
+
+    .jspsych-btn:hover {
+      background-color: var(--primary-hover);
+    }
+
+    /* 试次全屏无闪屏画布 */
+    .saccade-stage {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      background-color: var(--bg-canvas);
+      cursor: none;
+      user-select: none;
+      overflow: hidden;
+      z-index: 100;
+    }
+
+    .fixation-cross {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      transform: translate(-50%, -50%);
+      width: 40px;
+      height: 40px;
+      visibility: hidden;
+    }
+
+    .fixation-cross::before,
+    .fixation-cross::after {
+      content: "";
+      position: absolute;
+      background-color: #111111;
+      border-radius: 2px;
+    }
+
+    .fixation-cross::before {
+      width: 40px;
+      height: 4px;
+      left: 0;
+      top: 18px;
+    }
+
+    .fixation-cross::after {
+      width: 4px;
+      height: 40px;
+      left: 18px;
+      top: 0;
+    }
+
+    .target-dot {
+      position: absolute;
+      top: 50%;
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      background-color: var(--accent-red);
+      transform: translate(-50%, -50%);
+      visibility: hidden;
+      box-shadow: 0 0 0 2px rgba(220, 38, 38, 0.12);
+    }
+
+    .target-dot.left {
+      left: 20%;
+    }
+
+    .target-dot.right {
+      left: 80%;
+    }
+
+    /* 加载与标定遮罩层 */
+    #loading-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(244, 245, 247, 0.96);
+      z-index: 9000;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+    }
+
+    .loading-box {
+      width: 100%;
+      max-width: 480px;
+      background: #ffffff;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 28px 32px;
+      box-shadow: 0 12px 32px rgba(15, 23, 42, 0.1);
+      text-align: center;
+    }
+
+    .loading-title {
+      font-size: 19px;
+      font-weight: 700;
+      margin: 0 0 8px 0;
+    }
+
+    .loading-desc {
+      font-size: 14px;
+      color: var(--text-sub);
+      margin: 0 0 20px 0;
+    }
+
+    .progress-track {
+      width: 100%;
+      height: 12px;
+      background: #e5e7eb;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      width: 0%;
+      height: 100%;
+      background: linear-gradient(90deg, #2563eb, #3b82f6);
+      transition: width 0.15s ease;
+    }
+
+    .progress-pct {
+      margin-top: 10px;
+      font-size: 15px;
+      font-weight: 600;
+      color: var(--primary);
+    }
+
+    /* 进入全屏前的人脸预览与居中引导 */
+    .preview-stage {
+      position: relative;
+      width: 100%;
+      max-width: 440px;
+      aspect-ratio: 4 / 3;
+      margin: 16px auto 12px;
+      background: #0f172a;
+      border-radius: 12px;
+      overflow: hidden;
+      border: 2px solid #cbd5e1;
+      box-shadow: 0 6px 20px rgba(15, 23, 42, 0.12);
+    }
+
+    .preview-stage.face-ok {
+      border-color: #059669;
+      box-shadow: 0 0 0 3px rgba(5, 150, 105, 0.18);
+    }
+
+    .preview-stage.face-warn {
+      border-color: #d97706;
+      box-shadow: 0 0 0 3px rgba(217, 119, 6, 0.16);
+    }
+
+    .preview-stage.face-missing {
+      border-color: #dc2626;
+      box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.14);
+    }
+
+    #face-preview-video {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      transform: scaleX(-1);
+      display: block;
+    }
+
+    .face-guide-oval {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 44%;
+      height: 70%;
+      transform: translate(-50%, -50%);
+      border: 2.5px dashed rgba(255, 255, 255, 0.88);
+      border-radius: 50%;
+      box-shadow: 0 0 0 9999px rgba(15, 23, 42, 0.28);
+      pointer-events: none;
+    }
+
+    .face-guide-crosshair {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 16px;
+      height: 16px;
+      transform: translate(-50%, -50%);
+      pointer-events: none;
+    }
+
+    .face-guide-crosshair::before,
+    .face-guide-crosshair::after {
+      content: "";
+      position: absolute;
+      background: rgba(255, 255, 255, 0.85);
+    }
+
+    .face-guide-crosshair::before {
+      width: 16px;
+      height: 2px;
+      left: 0;
+      top: 7px;
+    }
+
+    .face-guide-crosshair::after {
+      width: 2px;
+      height: 16px;
+      left: 7px;
+      top: 0;
+    }
+
+    .preview-status-bar {
+      max-width: 440px;
+      margin: 0 auto 12px;
+      padding: 10px 14px;
+      border-radius: 8px;
+      font-size: 14px;
+      font-weight: 600;
+      text-align: center;
+      background: #f1f5f9;
+      color: #334155;
+      border: 1px solid #cbd5e1;
+    }
+
+    .preview-status-bar.ok {
+      background: #ecfdf5;
+      color: #047857;
+      border-color: #a7f3d0;
+    }
+
+    .preview-status-bar.warn {
+      background: #fffbeb;
+      color: #b45309;
+      border-color: #fde68a;
+    }
+
+    .preview-status-bar.missing {
+      background: #fef2f2;
+      color: #b91c1c;
+      border-color: #fecaca;
+    }
+
+    .preview-telemetry {
+      max-width: 440px;
+      margin: 0 auto 14px;
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      font-size: 12px;
+      color: #4b5563;
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 12px;
+    }
+
+    /* 结束页数据质检面板 */
+    .qc-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+      margin: 18px 0;
+    }
+
+    .qc-item {
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 16px;
+    }
+
+    .qc-label {
+      font-size: 13px;
+      color: var(--text-sub);
+    }
+
+    .qc-value {
+      font-size: 20px;
+      font-weight: 700;
+      color: #111827;
+      margin-top: 4px;
+    }
+
+    .trigger-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 12px;
+      font-size: 14px;
+    }
+
+    .trigger-table th,
+    .trigger-table td {
+      border: 1px solid var(--border);
+      padding: 8px 10px;
+      text-align: left;
+    }
+
+    .trigger-table th {
+      background: #f1f5f9;
+      font-weight: 600;
+    }
+
+    .download-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      justify-content: center;
+      margin-top: 22px;
+    }
+
+    .btn-secondary {
+      background-color: #059669;
+    }
+
+    .btn-secondary:hover {
+      background-color: #047857;
+    }
+
+    /* 错误排查面板 */
+    .error-card {
+      max-width: 720px;
+      margin: 40px auto;
+      background: #ffffff;
+      border: 1px solid #fecaca;
+      border-top: 5px solid #dc2626;
+      border-radius: 12px;
+      padding: 28px 32px;
+      box-shadow: 0 10px 28px rgba(220, 38, 38, 0.08);
+      text-align: left;
+      line-height: 1.7;
+    }
+
+    .error-raw {
+      background: #111827;
+      color: #fca5a5;
+      padding: 12px 14px;
+      border-radius: 8px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 13px;
+      overflow-x: auto;
+      white-space: pre-wrap;
+      word-break: break-word;
+      margin: 14px 0;
+    }
+  </style>
+</head>
+<body>
+  <!-- jsPsych 独立挂载容器（与 loading-overlay 分离，避免 jsPsych 清空 body 导致进度遮罩丢失） -->
+  <div id="jspsych-target"></div>
+
+  <!-- 模型加载与初始化进度遮罩 -->
+  <div id="loading-overlay">
+    <div class="loading-box">
+      <div class="loading-title" id="loading-title">正在初始化眼动追踪系统...</div>
+      <div class="loading-desc" id="loading-desc">请允许浏览器访问摄像头，模型加载完成后将自动进入 13 点标定</div>
+      <div class="progress-track">
+        <div class="progress-fill" id="loading-progress-fill"></div>
+      </div>
+      <div class="progress-pct" id="loading-progress-pct">0%</div>
+    </div>
+  </div>
+
+  <!-- 非 Module 启动守卫：防止 file:// 直接双击或 ES Module 加载失败导致静默白屏 -->
+  <script>
+    (function () {
+      function showBootError(title, detail) {
+        var el = document.getElementById('jspsych-target') || document.body;
+        el.innerHTML =
+          '<div class="error-card">' +
+          '<h2 style="color:#b91c1c; margin-top:0;">' + title + '</h2>' +
+          '<p>页面未能正常启动实验脚本，请按以下清单排查：</p>' +
+          '<ul>' +
+          '<li><strong>切勿直接双击打开 HTML</strong>（<code>file://</code> 协议会被浏览器拦截）：请双击同目录下的 <code>start_debug.bat</code>（Windows）或 <code>start_debug.command</code>（macOS），通过 <code>http://localhost:8000/antisaccade_gap_overlap_jspsych.html</code> 访问。</li>' +
+          '<li><strong>检查本地文件</strong>：确认同级目录存在 <code>./dist/gazefollower2.min.js</code>、<code>./dist/gaze_vault.js</code>、<code>./dist/gaze_vault.wasm</code> 和 <code>./models/face_landmarker.task</code>。</li>' +
+          '<li><strong>检查网络</strong>：确认可正常访问 <code>fastly.jsdelivr.net</code>。</li>' +
+          '</ul>' +
+          '<div style="font-weight:600; margin-top:12px;">诊断信息：</div>' +
+          '<div class="error-raw">' + String(detail).replace(/[<>&]/g, function (c) {
+            return { '<': '&lt;', '>': '&gt;', '&': '&amp;' }[c];
+          }) + '</div>' +
+          '<div style="text-align:center; margin-top:20px;">' +
+          '<button class="jspsych-btn" onclick="window.location.reload()">刷新页面重试</button>' +
+          '</div></div>';
+      }
+
+      if (window.location.protocol === 'file:') {
+        showBootError(
+          '检测到 file:// 协议打开方式',
+          '当前地址栏以 file:// 开头。浏览器安全策略禁止在 file:// 下运行 ES Module、WASM 与摄像头，请双击 start_debug.bat 或 start_debug.command 启动 http://localhost:8000 后再打开。'
+        );
+        return;
+      }
+
+      window.setTimeout(function () {
+        if (!window.__EXP_BOOTED__) {
+          showBootError(
+            '实验脚本启动超时或加载失败',
+            'ES Module（@gazefollower/web@2.4.0 CDN）或 jsPsych 未能在 15 秒内完成初始化。请按 F12 打开开发者工具 Console/Network 查看具体报错。'
+          );
+        }
+      }, 15000);
+    })();
+  </script>
+
+  <script type="module">
+    import GazeFollower2 from 'https://cdn.jsdelivr.net/npm/@gazefollower/web@2.4.0/dist/gazefollower2.min.js';
+    window.__EXP_BOOTED__ = true;
+
+    // =========================================================================
+    // 1. 全局实验配置与状态
+    // =========================================================================
+    const PROJECT_KEY = 'gfp_pub_3icxJP1I-NXhyjp792WpOTWh';
+    const REPS_PER_CONDITION = 4; // 每组块 2(gap/overlap) × 2(left/right) × 4 = 16 试次，共 32 试次
+
+    const TRIGGER_META = [
+      { code: 100, label: '中央注视点 + 出现 (Fixation Onset)' },
+      { code: 110, label: 'Gap 空白间隙开始 (Gap Onset)' },
+      { code: 201, label: '正向眼跳 × Gap — 左侧红点' },
+      { code: 202, label: '正向眼跳 × Gap — 右侧红点' },
+      { code: 203, label: '正向眼跳 × Overlap — 左侧红点' },
+      { code: 204, label: '正向眼跳 × Overlap — 右侧红点' },
+      { code: 211, label: '反向眼跳 × Gap — 左侧红点' },
+      { code: 212, label: '反向眼跳 × Gap — 右侧红点' },
+      { code: 213, label: '反向眼跳 × Overlap — 左侧红点' },
+      { code: 214, label: '反向眼跳 × Overlap — 右侧红点' },
+      { code: 250, label: '试次结束 / ITI 开始 (Trial End)' }
+    ];
+
+    let subjId = 'sub01';
+    let completedTrialsCount = 0;
+    let isRecordingGaze = false;
+    let gazeSessionStartMs = null;
+    let gazeSessionEndMs = null;
+
+    // 独立眼动数据缓存（严格 8 列）
+    const gazeRecords = [];
+    // 队列式 Trigger 缓冲区与触发次数统计
+    const triggerQueue = [];
+    const triggerStats = {};
+    for (const item of TRIGGER_META) {
+      triggerStats[item.code] = 0;
+    }
+
+    // 异常关闭页面时确保释放摄像头硬件
+    window.addEventListener('beforeunload', () => {
+      try {
+        GazeFollower2.end();
+      } catch (_) {}
+    });
+
+    // =========================================================================
+    // 2. 工具函数：Trigger 队列、数值格式化、洗牌、文件下载与错误处理
+    // =========================================================================
+    function sendTrigger(code) {
+      const intCode = Number(code) | 0;
+      triggerQueue.push(intCode);
+      triggerStats[intCode] = (triggerStats[intCode] || 0) + 1;
+    }
+
+    function roundNum(val, digits) {
+      if (typeof val !== 'number' || !Number.isFinite(val)) return 0;
+      const factor = Math.pow(10, digits);
+      return Math.round(val * factor) / factor;
+    }
+
+    function sanitizeSubjectId(raw) {
+      const cleaned = String(raw || '')
+        .trim()
+        .replace(/[\\/:*?"<>|\s]+/g, '_')
+        .replace(/^_+|_+$/g, '');
+      return cleaned || 'sub01';
+    }
+
+    function fisherYatesShuffle(arr) {
+      const copy = arr.slice();
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        const tmp = copy[i];
+        copy[i] = copy[j];
+        copy[j] = tmp;
+      }
+      return copy;
+    }
+
+    function getTargetTrigger(task, paradigm, side) {
+      if (task === 'prosaccade' && paradigm === 'gap') return side === 'left' ? 201 : 202;
+      if (task === 'prosaccade' && paradigm === 'overlap') return side === 'left' ? 203 : 204;
+      if (task === 'antisaccade' && paradigm === 'gap') return side === 'left' ? 211 : 212;
+      return side === 'left' ? 213 : 214;
+    }
+
+    function showLoadingOverlay(title, desc, pct) {
+      const overlay = document.getElementById('loading-overlay');
+      const titleEl = document.getElementById('loading-title');
+      const descEl = document.getElementById('loading-desc');
+      const fillEl = document.getElementById('loading-progress-fill');
+      const pctEl = document.getElementById('loading-progress-pct');
+      if (overlay) overlay.style.display = 'flex';
+      if (titleEl && title !== undefined) titleEl.textContent = title;
+      if (descEl && desc !== undefined) descEl.textContent = desc;
+      if (pct !== undefined) {
+        const clamped = Math.max(0, Math.min(100, Math.round(pct)));
+        if (fillEl) fillEl.style.width = `${clamped}%`;
+        if (pctEl) pctEl.textContent = `${clamped}%`;
+      }
+    }
+
+    function hideLoadingOverlay() {
+      const overlay = document.getElementById('loading-overlay');
+      if (overlay) overlay.style.display = 'none';
+    }
+
+    function triggerBlobDownload(blob, filename) {
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(url), 10000);
+    }
+
+    function escapeCsvCell(val) {
+      if (val === null || val === undefined) return '';
+      const str = String(val);
+      if (/[",\r\n]/.test(str)) {
+        return `"${str.replace(/"/g, '""')}"`;
+      }
+      return str;
+    }
+
+    // 导出独立 8 列眼动数据（优先 SheetJS .xlsx，若加载失败自动降级 UTF-8 BOM .csv）
+    function downloadGazeData() {
+      const headers = [
+        'timestamp',
+        'gaze_x',
+        'gaze_y',
+        'left_openness',
+        'right_openness',
+        'left_iris',
+        'right_iris',
+        'trigger'
+      ];
+
+      if (typeof window.XLSX !== 'undefined' && window.XLSX.utils) {
+        const aoa = [headers];
+        for (let i = 0; i < gazeRecords.length; i++) {
+          const r = gazeRecords[i];
+          aoa.push([
+            r.timestamp,
+            r.gaze_x,
+            r.gaze_y,
+            r.left_openness,
+            r.right_openness,
+            r.left_iris,
+            r.right_iris,
+            r.trigger
+          ]);
+        }
+        const ws = window.XLSX.utils.aoa_to_sheet(aoa);
+        const wb = window.XLSX.utils.book_new();
+        window.XLSX.utils.book_append_sheet(wb, ws, 'GazeData');
+        window.XLSX.writeFile(wb, `${subjId}_antisaccade_gaze.xlsx`);
+        return 'xlsx';
+      } else {
+        const lines = [headers.join(',')];
+        for (let i = 0; i < gazeRecords.length; i++) {
+          const r = gazeRecords[i];
+          lines.push([
+            r.timestamp,
+            r.gaze_x,
+            r.gaze_y,
+            r.left_openness,
+            r.right_openness,
+            r.left_iris,
+            r.right_iris,
+            r.trigger
+          ].map(escapeCsvCell).join(','));
+        }
+        const blob = new Blob(['\uFEFF' + lines.join('\r\n')], {
+          type: 'text/csv;charset=utf-8;'
+        });
+        triggerBlobDownload(blob, `${subjId}_antisaccade_gaze.csv`);
+        return 'csv';
+      }
+    }
+
+    // 导出 jsPsych 行为数据表 (.csv)
+    function downloadBehaviorCsv(jsPsychInstance) {
+      const cols = [
+        'subject_id',
+        'block',
+        'trial_index',
+        'task',
+        'paradigm',
+        'target_side',
+        'target_trigger',
+        'trial_start_ms',
+        'target_onset_ms'
+      ];
+
+      const trialRows = jsPsychInstance.data.get().filter({ trial_role: 'saccade_trial' }).values();
+      const lines = [cols.join(',')];
+      for (let i = 0; i < trialRows.length; i++) {
+        const row = trialRows[i];
+        lines.push(cols.map((k) => escapeCsvCell(row[k])).join(','));
+      }
+      const blob = new Blob(['\uFEFF' + lines.join('\r\n')], {
+        type: 'text/csv;charset=utf-8;'
+      });
+      triggerBlobDownload(blob, `${subjId}_antisaccade_behavior.csv`);
+    }
+
+    // 健壮错误页渲染
+    function renderFatalError(title, err) {
+      hideLoadingOverlay();
+      try {
+        GazeFollower2.clearGazeListener();
+        GazeFollower2.end();
+      } catch (_) {}
+
+      const rawMsg = err
+        ? (err.stack || err.message || String(err))
+        : '未知错误';
+
+      document.body.innerHTML = `
+        <div class="error-card">
+          <h2 style="color:#b91c1c; margin-top:0;">${title}</h2>
+          <p>实验初始化或运行过程中遇到异常，请按以下清单逐项排查：</p>
+          <ul>
+            <li><strong>本地服务器方式</strong>：切勿直接双击 HTML（<code>file://</code> 协议会禁止摄像头与 WASM），请双击同目录下的 <code>start_debug.bat</code>（Windows）或 <code>start_debug.command</code>（macOS）通过 <code>http://localhost:8000</code> 访问。</li>
+            <li><strong>摄像头权限</strong>：确认浏览器地址栏已允许摄像头访问，且摄像头未被腾讯会议/微信等其他软件占用。</li>
+            <li><strong>网络连接与余额</strong>：确认当前设备可正常访问 <code>https://gazefollower.com</code> 及 CDN，且项目密钥余额充足（≥ 1 点）。</li>
+            <li><strong>本地文件完整性</strong>：确认同级目录存在 <code>./dist/gazefollower2.min.js</code>、<code>./dist/gaze_vault.js</code>、<code>./dist/gaze_vault.wasm</code> 与 <code>./models/face_landmarker.task</code>。</li>
+          </ul>
+          <div style="font-weight:600; margin-top:12px;">原始错误信息：</div>
+          <div class="error-raw">${rawMsg.replace(/[<>&]/g, (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;' }[c]))}</div>
+          <div style="text-align:center; margin-top:20px;">
+            <button class="jspsych-btn" onclick="window.location.reload()">刷新页面重试</button>
+          </div>
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // 3. 基础运行环境检查
+    // =========================================================================
+    if (window.location.protocol === 'file:') {
+      renderFatalError(
+        '检测到 file:// 协议打开方式',
+        new Error('Browser security policy blocks webcam, ES Modules, and WASM under file://. Please launch via start_debug.bat or start_debug.command (http://localhost:8000).')
+      );
+      throw new Error('Blocked under file:// protocol');
+    }
+
+    if (typeof window.initJsPsych !== 'function') {
+      renderFatalError(
+        'jsPsych 核心库加载失败',
+        new Error('window.initJsPsych is undefined. Please check network connectivity to fastly.jsdelivr.net.')
+      );
+      throw new Error('jsPsych failed to load');
+    }
+
+    // =========================================================================
+    // 4. 初始化 jsPsych 与持续眼动记录器
+    // =========================================================================
+    const jsPsych = initJsPsych({
+      display_element: 'jspsych-target'
+    });
+
+    function bindContinuousGazeListener() {
+      isRecordingGaze = true;
+      gazeSessionStartMs = performance.now();
+
+      GazeFollower2.setGazeListener((data, ts) => {
+        if (!isRecordingGaze || !data) return;
+        const timestamp = (typeof ts === 'number' && Number.isFinite(ts)) ? ts : performance.now();
+        const triggerCode = triggerQueue.length > 0 ? triggerQueue.shift() : 0;
+
+        gazeRecords.push({
+          timestamp: roundNum(timestamp, 2),
+          gaze_x: roundNum(data.x, 2),
+          gaze_y: roundNum(data.y, 2),
+          left_openness: roundNum(data.leftOpenness, 3),
+          right_openness: roundNum(data.rightOpenness, 3),
+          left_iris: roundNum(data.leftIrisSize, 3),
+          right_iris: roundNum(data.rightIrisSize, 3),
+          trigger: triggerCode
+        });
+      });
+    }
+
+    // =========================================================================
+    // 5. 构建试次列表与单试次无闪屏节点
+    // =========================================================================
+    function buildBlockTrials(blockNumber, taskType, startIndex) {
+      const baseConditions = [];
+      const paradigms = ['gap', 'overlap'];
+      const sides = ['left', 'right'];
+
+      for (const paradigm of paradigms) {
+        for (const side of sides) {
+          for (let r = 0; r < REPS_PER_CONDITION; r++) {
+            baseConditions.push({ paradigm, target_side: side });
+          }
+        }
+      }
+
+      const shuffled = fisherYatesShuffle(baseConditions);
+      return shuffled.map((cond, idx) => {
+        const expTrialIndex = startIndex + idx;
+        const targetTrigger = getTargetTrigger(taskType, cond.paradigm, cond.target_side);
+        const totalDuration = cond.paradigm === 'gap' ? 2800 : 2600;
+
+        let activeTimers = [];
+        let trialStartMs = null;
+        let targetOnsetMs = null;
+
+        return {
+          type: jsPsychHtmlKeyboardResponse,
+          stimulus: `
+            <div class="saccade-stage" id="saccade-stage-${expTrialIndex}">
+              <div class="fixation-cross" id="fixation-cross-${expTrialIndex}"></div>
+              <div class="target-dot ${cond.target_side}" id="target-dot-${expTrialIndex}"></div>
+            </div>
+          `,
+          choices: 'NO_KEYS',
+          trial_duration: totalDuration,
+          data: {
+            trial_role: 'saccade_trial',
+            block: blockNumber,
+            task: taskType,
+            paradigm: cond.paradigm,
+            target_side: cond.target_side,
+            target_trigger: targetTrigger
+          },
+          on_load: () => {
+            activeTimers = [];
+            const fixEl = document.getElementById(`fixation-cross-${expTrialIndex}`);
+            const dotEl = document.getElementById(`target-dot-${expTrialIndex}`);
+
+            // T = 0 ms：中央注视点 + 出现，打 Trigger 100
+            trialStartMs = roundNum(performance.now(), 2);
+            if (fixEl) fixEl.style.visibility = 'visible';
+            sendTrigger(100);
+
+            if (cond.paradigm === 'gap') {
+              // Gap 条件（总时长 2800 ms）：
+              // 0~900ms: + 呈现 (100)
+              // 900~1100ms: + 消失，全空白 200ms (110)
+              // 1100~2100ms: 红点呈现 1000ms (201/202/211/212)
+              // 2100~2800ms: 红点消失，ITI 700ms (250)
+              activeTimers.push(setTimeout(() => {
+                if (fixEl) fixEl.style.visibility = 'hidden';
+                sendTrigger(110);
+              }, 900));
+
+              activeTimers.push(setTimeout(() => {
+                targetOnsetMs = roundNum(performance.now(), 2);
+                if (dotEl) dotEl.style.visibility = 'visible';
+                sendTrigger(targetTrigger);
+              }, 1100));
+
+              activeTimers.push(setTimeout(() => {
+                if (dotEl) dotEl.style.visibility = 'hidden';
+                sendTrigger(250);
+              }, 2100));
+            } else {
+              // Overlap 条件（总时长 2600 ms）：
+              // 0~900ms: + 呈现 (100)
+              // 900~1100ms: + 保持不消失，红点同时出现形成 200ms 重叠期 (203/204/213/214)
+              // 1100~1900ms: + 消失，红点继续保留 800ms（红点总时长 1000ms）
+              // 1900~2600ms: 红点消失，ITI 700ms (250)
+              activeTimers.push(setTimeout(() => {
+                targetOnsetMs = roundNum(performance.now(), 2);
+                if (dotEl) dotEl.style.visibility = 'visible';
+                sendTrigger(targetTrigger);
+              }, 900));
+
+              activeTimers.push(setTimeout(() => {
+                if (fixEl) fixEl.style.visibility = 'hidden';
+              }, 1100));
+
+              activeTimers.push(setTimeout(() => {
+                if (dotEl) dotEl.style.visibility = 'hidden';
+                sendTrigger(250);
+              }, 1900));
+            }
+          },
+          on_finish: (data) => {
+            for (const tid of activeTimers) {
+              clearTimeout(tid);
+            }
+            activeTimers = [];
+            completedTrialsCount += 1;
+
+            data.subject_id = subjId;
+            data.trial_index = expTrialIndex;
+            data.trial_start_ms = trialStartMs;
+            data.target_onset_ms = targetOnsetMs;
+          }
+        };
+      });
+    }
+
+    // =========================================================================
+    // 6. 构建完整实验时间线
+    // =========================================================================
+    const timeline = [];
+
+    // Step 1：被试编号输入页
+    timeline.push({
+      type: jsPsychSurveyText,
+      preamble: `
+        <div class="exp-card" style="margin-bottom: 18px;">
+          <h1>正向与反向眼跳眼动实验</h1>
+          <p style="text-align:center; color:#4b5563; margin-top:-6px;">
+            Prosaccade &amp; Antisaccade Task（Gap / Overlap 范式）
+          </p>
+          <div class="instruction-box">
+            欢迎参加本次眼动心理学实验！实验将使用您电脑的前置摄像头在本地进行视线追踪（原始视频画面不会上传至服务器）。<br />
+            请在下方输入您的<strong>被试编号</strong>（例如 <code>sub01</code>），然后点击「继续」。
+          </div>
+        </div>
+      `,
+      questions: [
+        {
+          prompt: '<strong>被试编号（仅建议使用字母、数字、下划线或连字符）：</strong>',
+          name: 'subject_id',
+          value: 'sub01',
+          required: true,
+          placeholder: '例如：sub01'
+        }
+      ],
+      button_label: '继续',
+      on_finish: (data) => {
+        subjId = sanitizeSubjectId(data.response && data.response.subject_id);
+        jsPsych.data.addProperties({ subject_id: subjId });
+      }
+    });
+
+    // Step 2：摄像头权限授权与模型加载引导页（先打开摄像头，再进入全屏）
+    timeline.push({
+      type: jsPsychHtmlButtonResponse,
+      stimulus: `
+        <div class="exp-card">
+          <h2>第一步：授权摄像头并加载眼动模型</h2>
+          <p>请点击下方按钮开启摄像头权限并初始化端侧眼动模型：</p>
+          <ol>
+            <li>浏览器左上角将弹出<strong>摄像头访问权限</strong>询问框，请点击<strong>「允许」</strong>；</li>
+            <li>系统将在本地加载眼动神经网络模型（原始视频画面不会上传至服务器）；</li>
+            <li>摄像头打开并初始化完成后，再点击按钮进入<strong>全屏模式</strong>与 <strong>13 点标定</strong>。</li>
+          </ol>
+          <div class="instruction-box">
+            <strong>温馨提示：</strong>请保持坐姿端正、面部光线均匀且避免强逆光，并确保摄像头未被其他软件占用。
+          </div>
+        </div>
+      `,
+      choices: ['授权摄像头并加载模型']
+    });
+
+    // Step 3：执行 register (0 扣点) -> begin (请求摄像头权限并加载模型) -> 隐藏预览与配置滤波器
+    timeline.push({
+      type: jsPsychCallFunction,
+      async: true,
+      func: async (done) => {
+        try {
+          // 1. 授权校验（0 扣点，v2.4.0 在 localhost 自动请求 https://gazefollower.com，无需传 endpoint）
+          showLoadingOverlay('正在校验项目授权...', '正在连接 GazeFollower 服务校验密钥与余额（0 扣点）', 5);
+          await GazeFollower2.register({
+            project_key: PROJECT_KEY,
+            participant_id: subjId
+          });
+
+          // 2. 一键加载模型并打开摄像头（在非全屏状态下先完成摄像头权限授权，避免权限弹窗打断全屏）
+          showLoadingOverlay('正在请求摄像头权限并加载眼动模型...', '请在浏览器弹窗中点击「允许」访问摄像头，随后模型将自动加载', 10);
+          await GazeFollower2.begin((progress) => {
+            const pct = Math.max(0, Math.min(1, Number(progress) || 0)) * 100;
+            showLoadingOverlay(
+              '正在加载端侧眼动模型...',
+              '摄像头已开启，模型正在浏览器本地初始化，请保持面部位于画面中央',
+              pct
+            );
+          });
+
+          // 3. 隐藏 SDK 默认背景视频与覆盖框（改为在下一步卡片内居中展示摄像头预览）并配置滤波器
+          GazeFollower2.showVideo(false);
+          if (typeof GazeFollower2.showPredictionPoints === 'function') {
+            GazeFollower2.showPredictionPoints(false);
+          }
+          GazeFollower2.setOneEuroFilter(1.0, 0.05, 1.0);
+
+          hideLoadingOverlay();
+          done();
+        } catch (err) {
+          renderFatalError('摄像头授权或眼动模型加载失败', err);
+        }
+      }
+    });
+
+    // Step 4：进入全屏前的摄像头预览与人脸居中引导页
+    timeline.push({
+      type: jsPsychHtmlButtonResponse,
+      stimulus: `
+        <div class="exp-card">
+          <h2 style="color:#059669;">摄像头预览 · 请将人脸置于画面中央</h2>
+          <p style="text-align:center; color:#4b5563; margin-top:-4px; margin-bottom:10px;">
+            请调整坐姿与摄像头角度，使<strong>面部位于虚线椭圆中央</strong>、眼睛正对屏幕且光线均匀，确认无误后再进入全屏与 13 点标定。
+          </p>
+
+          <div class="preview-stage" id="face-preview-stage">
+            <video id="face-preview-video" autoplay muted playsinline></video>
+            <div class="face-guide-oval"></div>
+            <div class="face-guide-crosshair"></div>
+          </div>
+
+          <div class="preview-status-bar" id="face-preview-status">
+            正在检测面部位置与姿态，请正视摄像头...
+          </div>
+
+          <div class="preview-telemetry" id="face-preview-telemetry">
+            <span id="tel-face">人脸：检测中</span>
+            <span id="tel-pose">头姿：yaw --° / pitch --° / roll --°</span>
+          </div>
+
+          <div class="instruction-box" style="margin-top:8px;">
+            <strong>下一步提示：</strong>点击下方按钮后将切换至<strong>全屏实验界面</strong>并立即开始 <strong>13 点点击标定</strong>（请注视并点击屏幕上的每个标定点，过程中保持头部稳定，勿按 <code>ESC</code> 退出全屏）。
+          </div>
+        </div>
+      `,
+      choices: ['已确认人脸居中 · 进入全屏并开始 13 点标定'],
+      on_load: () => {
+        const previewVideo = document.getElementById('face-preview-video');
+        const previewStage = document.getElementById('face-preview-stage');
+        const statusEl = document.getElementById('face-preview-status');
+        const telFace = document.getElementById('tel-face');
+        const telPose = document.getElementById('tel-pose');
+
+        const activeStream = GazeFollower2.stream || (GazeFollower2.videoElement && GazeFollower2.videoElement.srcObject) || null;
+        if (previewVideo && activeStream) {
+          previewVideo.srcObject = activeStream;
+          previewVideo.play().catch(() => {});
+        }
+
+        if (typeof GazeFollower2.setStatsListener === 'function') {
+          GazeFollower2.setStatsListener((stats) => {
+            if (!stats || !statusEl || !previewStage) return;
+            const detected = !!stats.isFaceDetected;
+            const issues = Array.isArray(stats.qualityIssues) ? stats.qualityIssues : [];
+            const pose = stats.headPose || null;
+            const fmtDeg = (v) => (typeof v === 'number' && Number.isFinite(v) ? v.toFixed(1) : '--');
+
+            if (telFace) telFace.textContent = detected ? '人脸：已检测到' : '人脸：未检测到';
+            if (telPose) {
+              telPose.textContent = pose
+                ? `头姿：yaw ${fmtDeg(pose.yaw)}° / pitch ${fmtDeg(pose.pitch)}° / roll ${fmtDeg(pose.roll)}°`
+                : '头姿：yaw --° / pitch --° / roll --°';
+            }
+
+            previewStage.classList.remove('face-ok', 'face-warn', 'face-missing');
+            statusEl.classList.remove('ok', 'warn', 'missing');
+
+            if (!detected) {
+              previewStage.classList.add('face-missing');
+              statusEl.classList.add('missing');
+              statusEl.textContent = '未检测到人脸：请将面部移入虚线框中央，并确保面部光线充足';
+            } else if (issues.includes('edge_clipped')) {
+              previewStage.classList.add('face-warn');
+              statusEl.classList.add('warn');
+              statusEl.textContent = '面部靠近画面边缘：请调整坐姿或摄像头角度，使人脸居中';
+            } else if (issues.includes('too_far')) {
+              previewStage.classList.add('face-warn');
+              statusEl.classList.add('warn');
+              statusEl.textContent = '距离偏远：请稍微靠近屏幕（建议 50~70 cm），使人脸居中填满虚线框';
+            } else if (issues.includes('too_close')) {
+              previewStage.classList.add('face-warn');
+              statusEl.classList.add('warn');
+              statusEl.textContent = '距离偏近：请稍微后退至舒适视距（约 50~70 cm）并保持居中';
+            } else if (issues.includes('head_turned')) {
+              previewStage.classList.add('face-warn');
+              statusEl.classList.add('warn');
+              statusEl.textContent = '请正对屏幕并保持头部端正，尽量减少左右转头或低头/抬头';
+            } else {
+              previewStage.classList.add('face-ok');
+              statusEl.classList.add('ok');
+              statusEl.textContent = '✓ 人脸已居中且姿态良好，可以进入全屏开始标定';
+            }
+          });
+        }
+      },
+      on_finish: () => {
+        try {
+          const previewVideo = document.getElementById('face-preview-video');
+          if (previewVideo) previewVideo.srcObject = null;
+        } catch (_) {}
+        try {
+          if (typeof GazeFollower2.setStatsListener === 'function') {
+            GazeFollower2.setStatsListener(null);
+          }
+        } catch (_) {}
+
+        try {
+          if (!document.fullscreenElement && document.documentElement.requestFullscreen) {
+            const p = document.documentElement.requestFullscreen();
+            if (p && typeof p.catch === 'function') p.catch(() => {});
+          }
+        } catch (_) {}
+      }
+    });
+
+    // Step 5：按全屏视口设置追踪区域 -> 13 点点击标定（完成自动扣 1 点） -> 绑定全局持续视线监听
+    timeline.push({
+      type: jsPsychCallFunction,
+      async: true,
+      func: async (done) => {
+        try {
+          // 等待全屏动画与视口尺寸更新稳定
+          await new Promise((r) => setTimeout(r, 200));
+
+          // 按当前全屏视口尺寸设置追踪区域
+          GazeFollower2.setTrackingArea({
+            x: window.innerWidth * 0.1,
+            y: window.innerHeight * 0.1,
+            width: window.innerWidth * 0.8,
+            height: window.innerHeight * 0.8
+          });
+
+          // 13 点点击标定（标定完成自动扣 1 点）
+          await new Promise((resolve) => {
+            GazeFollower2.setGazeListener((data, ts) => {
+              if (data === null && ts === null) {
+                resolve();
+              }
+            });
+            GazeFollower2.startCalibration('13-point', 'click');
+          });
+
+          // 标定完成后立刻重新绑定全局持续视线监听
+          bindContinuousGazeListener();
+          done();
+        } catch (err) {
+          renderFatalError('13 点标定阶段发生异常', err);
+        }
+      }
+    });
+
+    // Step 4：Block 1 指导语 — 正向眼跳（Prosaccade）
+    timeline.push({
+      type: jsPsychHtmlKeyboardResponse,
+      stimulus: `
+        <div class="exp-card">
+          <div style="text-align:center;">
+            <span class="exp-badge badge-pro">Block 1 / 2 · 正向眼跳任务 (Prosaccade)</span>
+          </div>
+          <h2>第一组块：正向眼跳（看红点）</h2>
+          <div class="instruction-box">
+            <strong>任务规则：</strong><br />
+            1. 每个试次开始时，请先注视屏幕正中央的黑色 <strong>+</strong> 号；<br />
+            2. 随后屏幕左侧或右侧会出现一个<strong>红色圆点</strong>（中央 + 号可能在红点出现前短暂消失，也可能与红点短暂重叠）；<br />
+            3. 一旦看到红点，请<strong>尽可能快且准确地将视线直接看向红点所在位置</strong>！
+          </div>
+          <div class="schematic-stage">
+            <div class="schematic-cross">+</div>
+            <div class="schematic-dot right"></div>
+            <div class="schematic-target-ring right"></div>
+            <div class="schematic-label">示例：红点出现在右侧 → 视线迅速看向右侧红点（绿色虚线圈）</div>
+          </div>
+          <p style="font-size:14px; color:#4b5563; text-align:center;">
+            本组块共 16 个试次，无需任何按键反应，只需移动视线。
+          </p>
+          <div class="key-hint">准备好后，请按 <span class="key-cap">空格键 Space</span> 开始第一组块</div>
+        </div>
+      `,
+      choices: [' ']
+    });
+
+    // Block 1 的 16 个随机平衡试次（trial_index: 1 ~ 16）
+    timeline.push(...buildBlockTrials(1, 'prosaccade', 1));
+
+    // Step 5：Block 2 指导语 — 反向眼跳（Antisaccade）
+    timeline.push({
+      type: jsPsychHtmlKeyboardResponse,
+      stimulus: `
+        <div class="exp-card">
+          <div style="text-align:center;">
+            <span class="exp-badge badge-anti">Block 2 / 2 · 反向眼跳任务 (Antisaccade)</span>
+          </div>
+          <h2>第二组块：反向眼跳（看反方向！）</h2>
+          <div class="instruction-box anti">
+            <strong>请注意规则已改变！</strong><br />
+            1. 每个试次开始时，请先注视屏幕正中央的黑色 <strong>+</strong> 号；<br />
+            2. 随后屏幕左侧或右侧会出现一个<strong>红色圆点</strong>；<br />
+            3. 请<strong>克制不要看红点</strong>，而是<strong>尽可能快且准确地将视线看向屏幕对称的反方向位置</strong>！
+          </div>
+          <div class="schematic-stage">
+            <div class="schematic-target-ring left"></div>
+            <div class="schematic-cross">+</div>
+            <div class="schematic-dot right"></div>
+            <div class="schematic-label">示例：红点出现在右侧 → 视线迅速看向左侧对称位置（绿色虚线圈）</div>
+          </div>
+          <p style="font-size:14px; color:#4b5563; text-align:center;">
+            本组块共 16 个试次，无需任何按键反应，只需移动视线。
+          </p>
+          <div class="key-hint">请确认理解新规则后，按 <span class="key-cap">空格键 Space</span> 开始第二组块</div>
+        </div>
+      `,
+      choices: [' ']
+    });
+
+    // Block 2 的 16 个随机平衡试次（trial_index: 17 ~ 32）
+    timeline.push(...buildBlockTrials(2, 'antisaccade', 17));
+
+    // Step 6：实验结束、停止记录、会话上报与硬件释放
+    let estimatedFps = 0;
+    let gazeExportFormat = 'xlsx';
+
+    timeline.push({
+      type: jsPsychCallFunction,
+      async: true,
+      func: async (done) => {
+        isRecordingGaze = false;
+        gazeSessionEndMs = performance.now();
+
+        if (gazeRecords.length >= 2) {
+          const dtSec = (gazeRecords[gazeRecords.length - 1].timestamp - gazeRecords[0].timestamp) / 1000;
+          if (dtSec > 0) {
+            estimatedFps = roundNum(gazeRecords.length / dtSec, 1);
+          }
+        } else if (gazeSessionStartMs && gazeSessionEndMs > gazeSessionStartMs) {
+          estimatedFps = roundNum(gazeRecords.length / ((gazeSessionEndMs - gazeSessionStartMs) / 1000), 1);
+        }
+
+        // 退出全屏，便于查看结束页与浏览器下载栏
+        try {
+          if (document.fullscreenElement && document.exitFullscreen) {
+            await document.exitFullscreen();
+          }
+        } catch (_) {}
+
+        // 1. 先自动导出眼动数据，间隔 400ms 再导出行为表（避免浏览器拦截连续下载）
+        try {
+          gazeExportFormat = downloadGazeData();
+        } catch (e) {
+          console.error('Auto download gaze data failed:', e);
+        }
+
+        await new Promise((r) => setTimeout(r, 400));
+
+        try {
+          downloadBehaviorCsv(jsPsych);
+        } catch (e) {
+          console.error('Auto download behavior CSV failed:', e);
+        }
+
+        // 2. 清理监听、上报完成并关闭摄像头
+        try {
+          GazeFollower2.clearGazeListener();
+        } catch (_) {}
+
+        try {
+          await GazeFollower2.finishSession({ completedTrials: completedTrialsCount });
+        } catch (e) {
+          console.warn('finishSession warning:', e);
+        }
+
+        try {
+          GazeFollower2.end();
+        } catch (_) {}
+
+        done();
+      }
+    });
+
+    // Step 7：结束页数据质检面板与手动双下载保障
+    timeline.push({
+      type: jsPsychHtmlKeyboardResponse,
+      stimulus: () => {
+        const triggerRowsHtml = TRIGGER_META.map((item) => {
+          const count = triggerStats[item.code] || 0;
+          return `
+            <tr>
+              <td><code>${item.code}</code></td>
+              <td>${item.label}</td>
+              <td><strong>${count}</strong></td>
+            </tr>
+          `;
+        }).join('');
+
+        const gazeFileLabel = gazeExportFormat === 'xlsx'
+          ? `${subjId}_antisaccade_gaze.xlsx`
+          : `${subjId}_antisaccade_gaze.csv（SheetJS 离线降级）`;
+
+        return `
+          <div class="exp-card">
+            <h2 style="color:#059669;">实验已完成，感谢您的参与！</h2>
+            <p style="text-align:center; color:#4b5563; margin-top:-4px;">
+              眼动追踪与摄像头已安全关闭。数据文件已尝试自动下载，如浏览器拦截了多文件下载，请点击下方按钮手动保存。
+            </p>
+
+            <div class="qc-grid">
+              <div class="qc-item">
+                <div class="qc-label">被试编号 (Subject ID)</div>
+                <div class="qc-value">${subjId}</div>
+              </div>
+              <div class="qc-item">
+                <div class="qc-label">完成试次数 (Completed Trials)</div>
+                <div class="qc-value">${completedTrialsCount} / 32</div>
+              </div>
+              <div class="qc-item">
+                <div class="qc-label">有效眼动采样总帧数</div>
+                <div class="qc-value">${gazeRecords.length.toLocaleString()}</div>
+              </div>
+              <div class="qc-item">
+                <div class="qc-label">估算平均采样帧率 (FPS)</div>
+                <div class="qc-value">${estimatedFps} Hz</div>
+              </div>
+            </div>
+
+            <div style="font-weight:700; margin-top:16px;">Trigger 事件打标质检汇总</div>
+            <table class="trigger-table">
+              <thead>
+                <tr>
+                  <th style="width:90px;">Trigger</th>
+                  <th>事件含义</th>
+                  <th style="width:90px;">触发次数</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${triggerRowsHtml}
+              </tbody>
+            </table>
+
+            <div class="download-actions">
+              <button type="button" class="jspsych-btn" id="btn-redownload-gaze">
+                重新下载眼动数据 (${gazeFileLabel})
+              </button>
+              <button type="button" class="jspsych-btn btn-secondary" id="btn-redownload-behavior">
+                重新下载行为表 (${subjId}_antisaccade_behavior.csv)
+              </button>
+            </div>
+          </div>
+        `;
+      },
+      choices: 'NO_KEYS',
+      on_load: () => {
+        const gazeBtn = document.getElementById('btn-redownload-gaze');
+        const behBtn = document.getElementById('btn-redownload-behavior');
+        if (gazeBtn) {
+          gazeBtn.addEventListener('click', () => downloadGazeData());
+        }
+        if (behBtn) {
+          behBtn.addEventListener('click', () => downloadBehaviorCsv(jsPsych));
+        }
+      }
+    });
+
+    // 启动实验
+    jsPsych.run(timeline);
+  </script>
+</body>
+</html>

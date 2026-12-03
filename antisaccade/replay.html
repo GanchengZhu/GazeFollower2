@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Prosaccade & Antisaccade Gaze Replay — GazeFollower2</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: #0f172a;
+      color: #f8fafc;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+    }
+    .wrap {
+      width: 100%;
+      max-width: 1120px;
+      background: #1e293b;
+      border: 1px solid #334155;
+      border-radius: 16px;
+      padding: 20px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+    }
+    .hdr {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+    h1 {
+      margin: 0;
+      font-size: 18px;
+      font-weight: 700;
+    }
+    .btns {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    a.btn {
+      text-decoration: none;
+      padding: 8px 14px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 600;
+      transition: opacity 0.15s;
+    }
+    a.btn:hover { opacity: 0.9; }
+    a.primary { background: #00B050; color: #fff; }
+    a.secondary { background: #334155; color: #e2e8f0; }
+    video {
+      width: 100%;
+      border-radius: 12px;
+      background: #000;
+      display: block;
+    }
+    p.meta {
+      margin: 12px 0 0;
+      font-size: 12px;
+      color: #94a3b8;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="hdr">
+      <h1>🎬 Prosaccade &amp; Antisaccade (Gap / Overlap) — Full 94s Webcam Eye-Tracking Replay</h1>
+      <div class="btns">
+        <a class="btn primary" href="./">▶ Run Live Experiment</a>
+        <a class="btn secondary" href="../">GazeFollower2 Main Demo</a>
+        <a class="btn secondary" href="./001_antisaccade_gaze_replay.mp4" download>⬇ Download MP4</a>
+      </div>
+    </div>
+    <video controls autoplay muted playsinline preload="auto" poster="./fig1_antisaccade_nature.png">
+      <source src="./001_antisaccade_gaze_replay.mp4" type="video/mp4" />
+      Your browser does not support HTML5 video.
+    </video>
+    <p class="meta">
+      Recorded 100% client-side in browser using <strong>GazeFollower2 Web SDK v2.3.6</strong> + <strong>jsPsych 7.3.4</strong> (1536×864 H.264, 30 FPS).
+    </p>
+  </div>
+</body>
+</html>
