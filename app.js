@@ -1223,6 +1223,7 @@ const setup_panel = {
                 const percent = Math.round(progress * 100);
                 status.innerText = `Loading neural model... ${percent}%`;
             }, {
+                delegate: 'GPU',
                 wasmLoaderPath: mediapipeWasmBase,
                 modelAssetPath: 'https://cdn.jsdelivr.net/npm/@gazefollower/web@2.4.0/models/face_landmarker.task'
             });
