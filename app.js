@@ -1,3 +1,22 @@
+// Silence internal technical logs in browser console; only report WebGPU availability
+(function () {
+    const TECH_RE = /(\[GazeEstimator\]|\[GazeVault\]|\[GazeFollower2\]|FaceLandmarker|face_landmarker|FaceBlendshapes|XNNPACK|gl_context|Graph successfully|TensorFlow|ONNX|InferenceSession|CRC32|decrypted|Loading GazeFollower2|GazeFollower2 SDK ready|Wasm GazeVault|OpenGL error checking)/i;
+    const ALLOW_RE = /\[GazeFollower2\]\s*WebGPU supported:/i;
+    for (const m of ['log', 'info', 'warn']) {
+        const orig = console[m].bind(console);
+        console[m] = (...args) => {
+            const txt = args.map((a) => (typeof a === 'string' ? a : '')).join(' ');
+            if (TECH_RE.test(txt) && !ALLOW_RE.test(txt)) return;
+            orig(...args);
+        };
+    }
+    (async () => {
+        let hasWebGPU = false;
+        try { hasWebGPU = !!(navigator.gpu && (await navigator.gpu.requestAdapter())); } catch (_) {}
+        console.log(`[GazeFollower2] WebGPU supported: ${hasWebGPU}`);
+    })();
+})();
+
 const _isLocalPreview = ['localhost', '127.0.0.1'].includes(window.location.hostname);
 const _gfPkgDistBase = _isLocalPreview
     ? './dist'
