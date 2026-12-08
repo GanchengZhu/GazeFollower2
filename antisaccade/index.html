@@ -1,11 +1,11 @@
 <!DOCTYPE html>
-<html lang="zh-CN">
+<html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>正向与反向眼跳实验 (Gap / Overlap) — jsPsych + GazeFollower2</title>
+  <title>Prosaccade &amp; Antisaccade Task (Gap / Overlap) — jsPsych + GazeFollower2</title>
 
-  <!-- jsPsych 7.3.4 样式与核心插件（国内稳定节点 fastly.jsdelivr.net） -->
+  <!-- jsPsych 7.3.4 styles and core plugins -->
   <link rel="stylesheet" href="https://fastly.jsdelivr.net/npm/jspsych@7.3.4/css/jspsych.css" />
   <script src="https://fastly.jsdelivr.net/npm/jspsych@7.3.4/dist/index.browser.min.js"></script>
   <script src="https://fastly.jsdelivr.net/npm/@jspsych/plugin-html-button-response@1.1.3/dist/index.browser.min.js"></script>
@@ -13,7 +13,7 @@
   <script src="https://fastly.jsdelivr.net/npm/@jspsych/plugin-call-function@1.1.3/dist/index.browser.min.js"></script>
   <script src="https://fastly.jsdelivr.net/npm/@jspsych/plugin-survey-text@1.1.3/dist/index.browser.min.js"></script>
 
-  <!-- SheetJS (.xlsx 导出，使用 defer 避免阻塞首屏渲染)，主源失败自动回退国内静态库，若均失败则在导出时降级为 UTF-8 BOM CSV -->
+  <!-- SheetJS (.xlsx export with defer; falls back to mirror CDN or UTF-8 BOM CSV) -->
   <script
     defer
     src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"
@@ -58,7 +58,7 @@
       min-height: 100vh;
     }
 
-    /* 通用卡片容器 */
+    /* Card container */
     .exp-card {
       max-width: 760px;
       margin: 0 auto;
@@ -110,7 +110,7 @@
       background: #fef2f2;
     }
 
-    /* 组块指导语示意图 */
+    /* Block instruction schematic */
     .schematic-stage {
       position: relative;
       width: 100%;
@@ -190,7 +190,7 @@
       font-size: 15px;
     }
 
-    /* 美化 jsPsych 按钮 */
+    /* Styled jsPsych button */
     .jspsych-btn {
       background-color: var(--primary);
       color: #ffffff;
@@ -207,7 +207,7 @@
       background-color: var(--primary-hover);
     }
 
-    /* 试次全屏无闪屏画布 */
+    /* Fullscreen flicker-free trial stage */
     .saccade-stage {
       position: fixed;
       inset: 0;
@@ -272,7 +272,7 @@
       left: 80%;
     }
 
-    /* 加载与标定遮罩层 */
+    /* Loading & calibration overlay */
     #loading-overlay {
       position: fixed;
       inset: 0;
@@ -329,7 +329,7 @@
       color: var(--primary);
     }
 
-    /* 进入全屏前的人脸预览与居中引导 */
+    /* Pre-fullscreen face preview & centering guide */
     .preview-stage {
       position: relative;
       width: 100%;
@@ -456,7 +456,7 @@
       padding: 8px 12px;
     }
 
-    /* 结束页数据质检面板 */
+    /* End-of-experiment data QC panel */
     .qc-grid {
       display: grid;
       grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -518,7 +518,7 @@
       background-color: #047857;
     }
 
-    /* 错误排查面板 */
+    /* Error diagnostics panel */
     .error-card {
       max-width: 720px;
       margin: 40px auto;
@@ -547,14 +547,14 @@
   </style>
 </head>
 <body>
-  <!-- jsPsych 独立挂载容器（与 loading-overlay 分离，避免 jsPsych 清空 body 导致进度遮罩丢失） -->
+  <!-- Dedicated jsPsych mount container (separated from loading-overlay) -->
   <div id="jspsych-target"></div>
 
-  <!-- 模型加载与初始化进度遮罩 -->
+  <!-- Model loading & initialization progress overlay -->
   <div id="loading-overlay">
     <div class="loading-box">
-      <div class="loading-title" id="loading-title">正在初始化眼动追踪系统...</div>
-      <div class="loading-desc" id="loading-desc">请允许浏览器访问摄像头，模型加载完成后将自动进入 13 点标定</div>
+      <div class="loading-title" id="loading-title">Initializing Eye-Tracking System...</div>
+      <div class="loading-desc" id="loading-desc">Please allow camera access in your browser. Once models finish loading, you will proceed to face alignment and 13-point calibration.</div>
       <div class="progress-track">
         <div class="progress-fill" id="loading-progress-fill"></div>
       </div>
@@ -562,7 +562,7 @@
     </div>
   </div>
 
-  <!-- 非 Module 启动守卫：防止 file:// 直接双击或 ES Module 加载失败导致静默白屏 -->
+  <!-- Non-module boot guard: prevents silent blank screen under file:// or ES Module load failure -->
   <script>
     (function () {
       function showBootError(title, detail) {
@@ -570,25 +570,24 @@
         el.innerHTML =
           '<div class="error-card">' +
           '<h2 style="color:#b91c1c; margin-top:0;">' + title + '</h2>' +
-          '<p>页面未能正常启动实验脚本，请按以下清单排查：</p>' +
+          '<p>The experiment script failed to initialize. Please check the following items:</p>' +
           '<ul>' +
-          '<li><strong>切勿直接双击打开 HTML</strong>（<code>file://</code> 协议会被浏览器拦截）：请双击同目录下的 <code>start_debug.bat</code>（Windows）或 <code>start_debug.command</code>（macOS），通过 <code>http://localhost:8000/antisaccade_gap_overlap_jspsych.html</code> 访问。</li>' +
-          '<li><strong>检查本地文件</strong>：确认同级目录存在 <code>./dist/gazefollower2.min.js</code>、<code>./dist/gaze_vault.js</code>、<code>./dist/gaze_vault.wasm</code> 和 <code>./models/face_landmarker.task</code>。</li>' +
-          '<li><strong>检查网络</strong>：确认可正常访问 <code>fastly.jsdelivr.net</code>。</li>' +
+          '<li><strong>Do not open this HTML via file://</strong> (browser security blocks ES Modules, WASM, and webcam access): launch via <code>start_debug.bat</code> (Windows) or <code>start_debug.command</code> (macOS) and open <code>http://localhost:8000/</code>.</li>' +
+          '<li><strong>Check network connectivity</strong>: ensure your browser can reach <code>cdn.jsdelivr.net</code> and <code>fastly.jsdelivr.net</code>.</li>' +
           '</ul>' +
-          '<div style="font-weight:600; margin-top:12px;">诊断信息：</div>' +
+          '<div style="font-weight:600; margin-top:12px;">Diagnostics:</div>' +
           '<div class="error-raw">' + String(detail).replace(/[<>&]/g, function (c) {
             return { '<': '&lt;', '>': '&gt;', '&': '&amp;' }[c];
           }) + '</div>' +
           '<div style="text-align:center; margin-top:20px;">' +
-          '<button class="jspsych-btn" onclick="window.location.reload()">刷新页面重试</button>' +
+          '<button class="jspsych-btn" onclick="window.location.reload()">Reload &amp; Retry</button>' +
           '</div></div>';
       }
 
       if (window.location.protocol === 'file:') {
         showBootError(
-          '检测到 file:// 协议打开方式',
-          '当前地址栏以 file:// 开头。浏览器安全策略禁止在 file:// 下运行 ES Module、WASM 与摄像头，请双击 start_debug.bat 或 start_debug.command 启动 http://localhost:8000 后再打开。'
+          'Opened via file:// Protocol',
+          'The current URL starts with file://. Browser security policies block ES Modules, WASM, and camera access under file://. Please start a local HTTP server (e.g., start_debug.bat or start_debug.command) and visit http://localhost:8000.'
         );
         return;
       }
@@ -596,8 +595,8 @@
       window.setTimeout(function () {
         if (!window.__EXP_BOOTED__) {
           showBootError(
-            '实验脚本启动超时或加载失败',
-            'ES Module（@gazefollower/web@2.4.0 CDN）或 jsPsych 未能在 15 秒内完成初始化。请按 F12 打开开发者工具 Console/Network 查看具体报错。'
+            'Experiment Script Timed Out or Failed to Load',
+            'ES Module (@gazefollower/web@2.4.0 CDN) or jsPsych did not initialize within 15 seconds. Open DevTools (F12) Console/Network tab to inspect the exact error.'
           );
         }
       }, 15000);
@@ -609,23 +608,23 @@
     window.__EXP_BOOTED__ = true;
 
     // =========================================================================
-    // 1. 全局实验配置与状态
+    // 1. Global Experiment Configuration & State
     // =========================================================================
     const PROJECT_KEY = 'gfp_pub_3icxJP1I-NXhyjp792WpOTWh';
-    const REPS_PER_CONDITION = 4; // 每组块 2(gap/overlap) × 2(left/right) × 4 = 16 试次，共 32 试次
+    const REPS_PER_CONDITION = 4; // 2 (gap/overlap) x 2 (left/right) x 4 = 16 trials/block, 32 trials total
 
     const TRIGGER_META = [
-      { code: 100, label: '中央注视点 + 出现 (Fixation Onset)' },
-      { code: 110, label: 'Gap 空白间隙开始 (Gap Onset)' },
-      { code: 201, label: '正向眼跳 × Gap — 左侧红点' },
-      { code: 202, label: '正向眼跳 × Gap — 右侧红点' },
-      { code: 203, label: '正向眼跳 × Overlap — 左侧红点' },
-      { code: 204, label: '正向眼跳 × Overlap — 右侧红点' },
-      { code: 211, label: '反向眼跳 × Gap — 左侧红点' },
-      { code: 212, label: '反向眼跳 × Gap — 右侧红点' },
-      { code: 213, label: '反向眼跳 × Overlap — 左侧红点' },
-      { code: 214, label: '反向眼跳 × Overlap — 右侧红点' },
-      { code: 250, label: '试次结束 / ITI 开始 (Trial End)' }
+      { code: 100, label: 'Central Fixation Cross Onset (+)' },
+      { code: 110, label: 'Gap Blank Interval Onset' },
+      { code: 201, label: 'Prosaccade × Gap — Left Target' },
+      { code: 202, label: 'Prosaccade × Gap — Right Target' },
+      { code: 203, label: 'Prosaccade × Overlap — Left Target' },
+      { code: 204, label: 'Prosaccade × Overlap — Right Target' },
+      { code: 211, label: 'Antisaccade × Gap — Left Target' },
+      { code: 212, label: 'Antisaccade × Gap — Right Target' },
+      { code: 213, label: 'Antisaccade × Overlap — Left Target' },
+      { code: 214, label: 'Antisaccade × Overlap — Right Target' },
+      { code: 250, label: 'Trial End / ITI Onset' }
     ];
 
     let subjId = 'sub01';
@@ -634,16 +633,16 @@
     let gazeSessionStartMs = null;
     let gazeSessionEndMs = null;
 
-    // 独立眼动数据缓存（严格 8 列）
+    // Dedicated gaze data buffer (8 columns)
     const gazeRecords = [];
-    // 队列式 Trigger 缓冲区与触发次数统计
+    // FIFO trigger queue and trigger counter
     const triggerQueue = [];
     const triggerStats = {};
     for (const item of TRIGGER_META) {
       triggerStats[item.code] = 0;
     }
 
-    // 异常关闭页面时确保释放摄像头硬件
+    // Release camera hardware if the page is closed unexpectedly
     window.addEventListener('beforeunload', () => {
       try {
         GazeFollower2.end();
@@ -651,7 +650,7 @@
     });
 
     // =========================================================================
-    // 2. 工具函数：Trigger 队列、数值格式化、洗牌、文件下载与错误处理
+    // 2. Utility Functions: Trigger Queue, Formatting, Shuffle, Export & Errors
     // =========================================================================
     function sendTrigger(code) {
       const intCode = Number(code) | 0;
@@ -732,7 +731,7 @@
       return str;
     }
 
-    // 导出独立 8 列眼动数据（优先 SheetJS .xlsx，若加载失败自动降级 UTF-8 BOM .csv）
+    // Export 8-column gaze dataset (SheetJS .xlsx preferred; falls back to UTF-8 BOM .csv)
     function downloadGazeData() {
       const headers = [
         'timestamp',
@@ -788,7 +787,7 @@
       }
     }
 
-    // 导出 jsPsych 行为数据表 (.csv)
+    // Export jsPsych behavioral table (.csv)
     function downloadBehaviorCsv(jsPsychInstance) {
       const cols = [
         'subject_id',
@@ -814,7 +813,7 @@
       triggerBlobDownload(blob, `${subjId}_antisaccade_behavior.csv`);
     }
 
-    // 健壮错误页渲染
+    // Fatal error view renderer
     function renderFatalError(title, err) {
       hideLoadingOverlay();
       try {
@@ -824,33 +823,32 @@
 
       const rawMsg = err
         ? (err.stack || err.message || String(err))
-        : '未知错误';
+        : 'Unknown error';
 
       document.body.innerHTML = `
         <div class="error-card">
           <h2 style="color:#b91c1c; margin-top:0;">${title}</h2>
-          <p>实验初始化或运行过程中遇到异常，请按以下清单逐项排查：</p>
+          <p>An error occurred while initializing or running the experiment. Please check the following:</p>
           <ul>
-            <li><strong>本地服务器方式</strong>：切勿直接双击 HTML（<code>file://</code> 协议会禁止摄像头与 WASM），请双击同目录下的 <code>start_debug.bat</code>（Windows）或 <code>start_debug.command</code>（macOS）通过 <code>http://localhost:8000</code> 访问。</li>
-            <li><strong>摄像头权限</strong>：确认浏览器地址栏已允许摄像头访问，且摄像头未被腾讯会议/微信等其他软件占用。</li>
-            <li><strong>网络连接与余额</strong>：确认当前设备可正常访问 <code>https://gazefollower.com</code> 及 CDN，且项目密钥余额充足（≥ 1 点）。</li>
-            <li><strong>本地文件完整性</strong>：确认同级目录存在 <code>./dist/gazefollower2.min.js</code>、<code>./dist/gaze_vault.js</code>、<code>./dist/gaze_vault.wasm</code> 与 <code>./models/face_landmarker.task</code>。</li>
+            <li><strong>Use HTTP / HTTPS</strong>: Do not open the HTML file directly via <code>file://</code>. Run <code>start_debug.bat</code> (Windows) or <code>start_debug.command</code> (macOS) and access <code>http://localhost:8000</code>.</li>
+            <li><strong>Camera Permission</strong>: Confirm camera access is granted in your browser and not occupied by another application (e.g., Zoom, Teams, or WeChat).</li>
+            <li><strong>Network &amp; Quota</strong>: Ensure connectivity to <code>https://gazefollower.com</code> and CDN hosts, and verify your project key has available balance (&ge; 1 point).</li>
           </ul>
-          <div style="font-weight:600; margin-top:12px;">原始错误信息：</div>
+          <div style="font-weight:600; margin-top:12px;">Error Details:</div>
           <div class="error-raw">${rawMsg.replace(/[<>&]/g, (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;' }[c]))}</div>
           <div style="text-align:center; margin-top:20px;">
-            <button class="jspsych-btn" onclick="window.location.reload()">刷新页面重试</button>
+            <button class="jspsych-btn" onclick="window.location.reload()">Reload &amp; Retry</button>
           </div>
         </div>
       `;
     }
 
     // =========================================================================
-    // 3. 基础运行环境检查
+    // 3. Basic Environment Checks
     // =========================================================================
     if (window.location.protocol === 'file:') {
       renderFatalError(
-        '检测到 file:// 协议打开方式',
+        'Opened via file:// Protocol',
         new Error('Browser security policy blocks webcam, ES Modules, and WASM under file://. Please launch via start_debug.bat or start_debug.command (http://localhost:8000).')
       );
       throw new Error('Blocked under file:// protocol');
@@ -858,14 +856,14 @@
 
     if (typeof window.initJsPsych !== 'function') {
       renderFatalError(
-        'jsPsych 核心库加载失败',
+        'Failed to Load jsPsych Core Library',
         new Error('window.initJsPsych is undefined. Please check network connectivity to fastly.jsdelivr.net.')
       );
       throw new Error('jsPsych failed to load');
     }
 
     // =========================================================================
-    // 4. 初始化 jsPsych 与持续眼动记录器
+    // 4. Initialize jsPsych & Continuous Gaze Recorder
     // =========================================================================
     const jsPsych = initJsPsych({
       display_element: 'jspsych-target'
@@ -894,7 +892,7 @@
     }
 
     // =========================================================================
-    // 5. 构建试次列表与单试次无闪屏节点
+    // 5. Build Trial List & Flicker-Free Trial Nodes
     // =========================================================================
     function buildBlockTrials(blockNumber, taskType, startIndex) {
       const baseConditions = [];
@@ -942,17 +940,17 @@
             const fixEl = document.getElementById(`fixation-cross-${expTrialIndex}`);
             const dotEl = document.getElementById(`target-dot-${expTrialIndex}`);
 
-            // T = 0 ms：中央注视点 + 出现，打 Trigger 100
+            // T = 0 ms: Central fixation cross (+) appears, send trigger 100
             trialStartMs = roundNum(performance.now(), 2);
             if (fixEl) fixEl.style.visibility = 'visible';
             sendTrigger(100);
 
             if (cond.paradigm === 'gap') {
-              // Gap 条件（总时长 2800 ms）：
-              // 0~900ms: + 呈现 (100)
-              // 900~1100ms: + 消失，全空白 200ms (110)
-              // 1100~2100ms: 红点呈现 1000ms (201/202/211/212)
-              // 2100~2800ms: 红点消失，ITI 700ms (250)
+              // Gap condition (total duration 2800 ms):
+              // 0~900 ms: Fixation (+) visible (100)
+              // 900~1100 ms: Fixation disappears, 200 ms blank gap (110)
+              // 1100~2100 ms: Target dot visible for 1000 ms (201/202/211/212)
+              // 2100~2800 ms: Target disappears, 700 ms ITI (250)
               activeTimers.push(setTimeout(() => {
                 if (fixEl) fixEl.style.visibility = 'hidden';
                 sendTrigger(110);
@@ -969,11 +967,11 @@
                 sendTrigger(250);
               }, 2100));
             } else {
-              // Overlap 条件（总时长 2600 ms）：
-              // 0~900ms: + 呈现 (100)
-              // 900~1100ms: + 保持不消失，红点同时出现形成 200ms 重叠期 (203/204/213/214)
-              // 1100~1900ms: + 消失，红点继续保留 800ms（红点总时长 1000ms）
-              // 1900~2600ms: 红点消失，ITI 700ms (250)
+              // Overlap condition (total duration 2600 ms):
+              // 0~900 ms: Fixation (+) visible (100)
+              // 900~1100 ms: Fixation stays on while target appears (200 ms overlap) (203/204/213/214)
+              // 1100~1900 ms: Fixation disappears, target remains for 800 ms (1000 ms total)
+              // 1900~2600 ms: Target disappears, 700 ms ITI (250)
               activeTimers.push(setTimeout(() => {
                 targetOnsetMs = roundNum(performance.now(), 2);
                 if (dotEl) dotEl.style.visibility = 'visible';
@@ -1007,86 +1005,86 @@
     }
 
     // =========================================================================
-    // 6. 构建完整实验时间线
+    // 6. Build Full Experiment Timeline
     // =========================================================================
     const timeline = [];
 
-    // Step 1：被试编号输入页
+    // Step 1: Participant ID Entry
     timeline.push({
       type: jsPsychSurveyText,
       preamble: `
         <div class="exp-card" style="margin-bottom: 18px;">
-          <h1>正向与反向眼跳眼动实验</h1>
+          <h1>Prosaccade &amp; Antisaccade Eye-Tracking Experiment</h1>
           <p style="text-align:center; color:#4b5563; margin-top:-6px;">
-            Prosaccade &amp; Antisaccade Task（Gap / Overlap 范式）
+            Gap / Overlap Paradigm &middot; Powered by jsPsych &amp; GazeFollower2
           </p>
           <div class="instruction-box">
-            欢迎参加本次眼动心理学实验！实验将使用您电脑的前置摄像头在本地进行视线追踪（原始视频画面不会上传至服务器）。<br />
-            请在下方输入您的<strong>被试编号</strong>（例如 <code>sub01</code>），然后点击「继续」。
+            Welcome to this eye-tracking experiment! Your webcam will be used to estimate gaze position locally in your browser (raw video frames are never uploaded to any server).<br />
+            Please enter your <strong>Participant ID</strong> below (e.g., <code>sub01</code>) and click <strong>Continue</strong>.
           </div>
         </div>
       `,
       questions: [
         {
-          prompt: '<strong>被试编号（仅建议使用字母、数字、下划线或连字符）：</strong>',
+          prompt: '<strong>Participant ID (letters, numbers, underscores, or hyphens recommended):</strong>',
           name: 'subject_id',
           value: 'sub01',
           required: true,
-          placeholder: '例如：sub01'
+          placeholder: 'e.g., sub01'
         }
       ],
-      button_label: '继续',
+      button_label: 'Continue',
       on_finish: (data) => {
         subjId = sanitizeSubjectId(data.response && data.response.subject_id);
         jsPsych.data.addProperties({ subject_id: subjId });
       }
     });
 
-    // Step 2：摄像头权限授权与模型加载引导页（先打开摄像头，再进入全屏）
+    // Step 2: Camera Authorization & Model Loading Prompt (request camera before fullscreen)
     timeline.push({
       type: jsPsychHtmlButtonResponse,
       stimulus: `
         <div class="exp-card">
-          <h2>第一步：授权摄像头并加载眼动模型</h2>
-          <p>请点击下方按钮开启摄像头权限并初始化端侧眼动模型：</p>
+          <h2>Step 1: Grant Camera Access &amp; Load Eye-Tracking Models</h2>
+          <p>Click the button below to enable your webcam and initialize client-side eye tracking:</p>
           <ol>
-            <li>浏览器左上角将弹出<strong>摄像头访问权限</strong>询问框，请点击<strong>「允许」</strong>；</li>
-            <li>系统将在本地加载眼动神经网络模型（原始视频画面不会上传至服务器）；</li>
-            <li>摄像头打开并初始化完成后，再点击按钮进入<strong>全屏模式</strong>与 <strong>13 点标定</strong>。</li>
+            <li>When prompted by your browser, click <strong>Allow</strong> to grant camera permission;</li>
+            <li>The eye-tracking models will load locally in your browser (no video frames ever leave your device);</li>
+            <li>After initialization, you will align your face in a live preview before entering <strong>fullscreen</strong> and <strong>13-point calibration</strong>.</li>
           </ol>
           <div class="instruction-box">
-            <strong>温馨提示：</strong>请保持坐姿端正、面部光线均匀且避免强逆光，并确保摄像头未被其他软件占用。
+            <strong>Best-Practice Tips:</strong> Use a WebGPU-enabled Chrome/Edge browser, sit comfortably with even front lighting (avoid backlighting), keep your head steady, and make sure no other app is using your webcam.
           </div>
         </div>
       `,
-      choices: ['授权摄像头并加载模型']
+      choices: ['Grant Camera Access & Load Models']
     });
 
-    // Step 3：执行 register (0 扣点) -> begin (请求摄像头权限并加载模型) -> 隐藏预览与配置滤波器
+    // Step 3: register (0 points) -> begin (camera + model init) -> configure filter
     timeline.push({
       type: jsPsychCallFunction,
       async: true,
       func: async (done) => {
         try {
-          // 1. 授权校验（0 扣点，v2.4.0 在 localhost 自动请求 https://gazefollower.com，无需传 endpoint）
-          showLoadingOverlay('正在校验项目授权...', '正在连接 GazeFollower 服务校验密钥与余额（0 扣点）', 5);
+          // 1. Project authorization check (0 points deducted)
+          showLoadingOverlay('Verifying Project Authorization...', 'Connecting to GazeFollower service to verify project key and balance (0 points)', 5);
           await GazeFollower2.register({
             project_key: PROJECT_KEY,
             participant_id: subjId
           });
 
-          // 2. 一键加载模型并打开摄像头（在非全屏状态下先完成摄像头权限授权，避免权限弹窗打断全屏）
-          showLoadingOverlay('正在请求摄像头权限并加载眼动模型...', '请在浏览器弹窗中点击「允许」访问摄像头，随后模型将自动加载', 10);
+          // 2. Open camera and load models before entering fullscreen
+          showLoadingOverlay('Requesting Camera Access & Loading Models...', 'Please click "Allow" in the browser camera prompt; models will load automatically', 10);
           await GazeFollower2.begin((progress) => {
             const pct = Math.max(0, Math.min(1, Number(progress) || 0)) * 100;
             showLoadingOverlay(
-              '正在加载端侧眼动模型...',
-              '摄像头已开启，模型正在浏览器本地初始化，请保持面部位于画面中央',
+              'Loading Client-Side Eye-Tracking Models...',
+              'Camera active. Initializing local models in your browser—please keep your face centered',
               pct
             );
           }, { delegate: 'GPU' });
 
-          // 3. 隐藏 SDK 默认背景视频与覆盖框（改为在下一步卡片内居中展示摄像头预览）并配置滤波器
+          // 3. Hide default SDK overlay video (rendered inside the next step's preview card) and configure filter
           GazeFollower2.showVideo(false);
           if (typeof GazeFollower2.showPredictionPoints === 'function') {
             GazeFollower2.showPredictionPoints(false);
@@ -1096,19 +1094,19 @@
           hideLoadingOverlay();
           done();
         } catch (err) {
-          renderFatalError('摄像头授权或眼动模型加载失败', err);
+          renderFatalError('Camera Permission or Model Initialization Failed', err);
         }
       }
     });
 
-    // Step 4：进入全屏前的摄像头预览与人脸居中引导页
+    // Step 4: Pre-Fullscreen Camera Preview & Face Centering Guide
     timeline.push({
       type: jsPsychHtmlButtonResponse,
       stimulus: `
         <div class="exp-card">
-          <h2 style="color:#059669;">摄像头预览 · 请将人脸置于画面中央</h2>
+          <h2 style="color:#059669;">Camera Preview &middot; Center Your Face</h2>
           <p style="text-align:center; color:#4b5563; margin-top:-4px; margin-bottom:10px;">
-            请调整坐姿与摄像头角度，使<strong>面部位于虚线椭圆中央</strong>、眼睛正对屏幕且光线均匀，确认无误后再进入全屏与 13 点标定。
+            Adjust your posture and camera angle so your <strong>face fills 25%–45% of the frame height inside the dashed oval</strong>, with even lighting and eyes facing the screen.
           </p>
 
           <div class="preview-stage" id="face-preview-stage">
@@ -1118,20 +1116,20 @@
           </div>
 
           <div class="preview-status-bar" id="face-preview-status">
-            正在检测面部位置与姿态，请正视摄像头...
+            Detecting face position and head pose—please look straight at the camera...
           </div>
 
           <div class="preview-telemetry" id="face-preview-telemetry">
-            <span id="tel-face">人脸：检测中</span>
-            <span id="tel-pose">头姿：yaw --° / pitch --° / roll --°</span>
+            <span id="tel-face">Face: Detecting...</span>
+            <span id="tel-pose">Head Pose: yaw --&deg; / pitch --&deg; / roll --&deg;</span>
           </div>
 
           <div class="instruction-box" style="margin-top:8px;">
-            <strong>下一步提示：</strong>点击下方按钮后将切换至<strong>全屏实验界面</strong>并立即开始 <strong>13 点点击标定</strong>（请注视并点击屏幕上的每个标定点，过程中保持头部稳定，勿按 <code>ESC</code> 退出全屏）。
+            <strong>Next Step:</strong> Clicking the button below will enter <strong>fullscreen mode</strong> and immediately launch <strong>13-point click calibration</strong>. Look directly at each target dot as you click it, keep your head steady, and avoid pressing <code>ESC</code>.
           </div>
         </div>
       `,
-      choices: ['已确认人脸居中 · 进入全屏并开始 13 点标定'],
+      choices: ['Face Centered · Enter Fullscreen & Start 13-Point Calibration'],
       on_load: () => {
         const previewVideo = document.getElementById('face-preview-video');
         const previewStage = document.getElementById('face-preview-stage');
@@ -1153,11 +1151,11 @@
             const pose = stats.headPose || null;
             const fmtDeg = (v) => (typeof v === 'number' && Number.isFinite(v) ? v.toFixed(1) : '--');
 
-            if (telFace) telFace.textContent = detected ? '人脸：已检测到' : '人脸：未检测到';
+            if (telFace) telFace.textContent = detected ? 'Face: Detected' : 'Face: Not Detected';
             if (telPose) {
               telPose.textContent = pose
-                ? `头姿：yaw ${fmtDeg(pose.yaw)}° / pitch ${fmtDeg(pose.pitch)}° / roll ${fmtDeg(pose.roll)}°`
-                : '头姿：yaw --° / pitch --° / roll --°';
+                ? `Head Pose: yaw ${fmtDeg(pose.yaw)}° / pitch ${fmtDeg(pose.pitch)}° / roll ${fmtDeg(pose.roll)}°`
+                : 'Head Pose: yaw --° / pitch --° / roll --°';
             }
 
             previewStage.classList.remove('face-ok', 'face-warn', 'face-missing');
@@ -1166,27 +1164,27 @@
             if (!detected) {
               previewStage.classList.add('face-missing');
               statusEl.classList.add('missing');
-              statusEl.textContent = '未检测到人脸：请将面部移入虚线框中央，并确保面部光线充足';
+              statusEl.textContent = 'No face detected: center your face inside the oval and ensure good front lighting';
             } else if (issues.includes('edge_clipped')) {
               previewStage.classList.add('face-warn');
               statusEl.classList.add('warn');
-              statusEl.textContent = '面部靠近画面边缘：请调整坐姿或摄像头角度，使人脸居中';
+              statusEl.textContent = 'Face near frame edge: adjust your posture or camera angle to center your face';
             } else if (issues.includes('too_far')) {
               previewStage.classList.add('face-warn');
               statusEl.classList.add('warn');
-              statusEl.textContent = '距离偏远：请稍微靠近屏幕（建议 50~70 cm），使人脸居中填满虚线框';
+              statusEl.textContent = 'Too far from camera: move slightly closer (~45–65 cm) so your face fills the oval';
             } else if (issues.includes('too_close')) {
               previewStage.classList.add('face-warn');
               statusEl.classList.add('warn');
-              statusEl.textContent = '距离偏近：请稍微后退至舒适视距（约 50~70 cm）并保持居中';
+              statusEl.textContent = 'Too close to camera: move slightly back (~45–65 cm) and stay centered';
             } else if (issues.includes('head_turned')) {
               previewStage.classList.add('face-warn');
               statusEl.classList.add('warn');
-              statusEl.textContent = '请正对屏幕并保持头部端正，尽量减少左右转头或低头/抬头';
+              statusEl.textContent = 'Please face the screen straight on and avoid tilting or turning your head';
             } else {
               previewStage.classList.add('face-ok');
               statusEl.classList.add('ok');
-              statusEl.textContent = '✓ 人脸已居中且姿态良好，可以进入全屏开始标定';
+              statusEl.textContent = '✓ Face centered and posture looks great—ready for fullscreen calibration';
             }
           });
         }
@@ -1211,16 +1209,16 @@
       }
     });
 
-    // Step 5：按全屏视口设置追踪区域 -> 13 点点击标定（完成自动扣 1 点） -> 绑定全局持续视线监听
+    // Step 5: Set fullscreen tracking area -> 13-point click calibration -> bind continuous gaze listener
     timeline.push({
       type: jsPsychCallFunction,
       async: true,
       func: async (done) => {
         try {
-          // 等待全屏动画与视口尺寸更新稳定
+          // Wait for fullscreen transition and viewport resize to settle
           await new Promise((r) => setTimeout(r, 200));
 
-          // 按当前全屏视口尺寸设置追踪区域
+          // Configure tracking area for the fullscreen viewport
           GazeFollower2.setTrackingArea({
             x: window.innerWidth * 0.1,
             y: window.innerHeight * 0.1,
@@ -1228,7 +1226,7 @@
             height: window.innerHeight * 0.8
           });
 
-          // 13 点点击标定（标定完成自动扣 1 点）
+          // 13-point click calibration (deducts 1 point upon completion)
           await new Promise((resolve) => {
             GazeFollower2.setGazeListener((data, ts) => {
               if (data === null && ts === null) {
@@ -1238,82 +1236,82 @@
             GazeFollower2.startCalibration('13-point', 'click');
           });
 
-          // 标定完成后立刻重新绑定全局持续视线监听
+          // Rebind continuous gaze listener immediately after calibration
           bindContinuousGazeListener();
           done();
         } catch (err) {
-          renderFatalError('13 点标定阶段发生异常', err);
+          renderFatalError('13-Point Calibration Failed', err);
         }
       }
     });
 
-    // Step 4：Block 1 指导语 — 正向眼跳（Prosaccade）
+    // Step 6: Block 1 Instructions — Prosaccade
     timeline.push({
       type: jsPsychHtmlKeyboardResponse,
       stimulus: `
         <div class="exp-card">
           <div style="text-align:center;">
-            <span class="exp-badge badge-pro">Block 1 / 2 · 正向眼跳任务 (Prosaccade)</span>
+            <span class="exp-badge badge-pro">Block 1 / 2 &middot; Prosaccade Task</span>
           </div>
-          <h2>第一组块：正向眼跳（看红点）</h2>
+          <h2>Block 1: Prosaccade (Look AT the Red Dot)</h2>
           <div class="instruction-box">
-            <strong>任务规则：</strong><br />
-            1. 每个试次开始时，请先注视屏幕正中央的黑色 <strong>+</strong> 号；<br />
-            2. 随后屏幕左侧或右侧会出现一个<strong>红色圆点</strong>（中央 + 号可能在红点出现前短暂消失，也可能与红点短暂重叠）；<br />
-            3. 一旦看到红点，请<strong>尽可能快且准确地将视线直接看向红点所在位置</strong>！
+            <strong>Task Rules:</strong><br />
+            1. At the start of each trial, fixate on the black central cross (<strong>+</strong>);<br />
+            2. A <strong>red dot</strong> will then appear on either the left or right side of the screen (the central cross may briefly disappear before the dot appears, or briefly overlap with it);<br />
+            3. As soon as you see the red dot, <strong>look directly AT the red dot as quickly and accurately as possible</strong>!
           </div>
           <div class="schematic-stage">
             <div class="schematic-cross">+</div>
             <div class="schematic-dot right"></div>
             <div class="schematic-target-ring right"></div>
-            <div class="schematic-label">示例：红点出现在右侧 → 视线迅速看向右侧红点（绿色虚线圈）</div>
+            <div class="schematic-label">Example: Red dot on the right &rarr; Look directly at the right dot (green dashed ring)</div>
           </div>
           <p style="font-size:14px; color:#4b5563; text-align:center;">
-            本组块共 16 个试次，无需任何按键反应，只需移动视线。
+            This block contains 16 trials. No keyboard responses are needed—simply move your eyes.
           </p>
-          <div class="key-hint">准备好后，请按 <span class="key-cap">空格键 Space</span> 开始第一组块</div>
+          <div class="key-hint">When ready, press <span class="key-cap">Space</span> to begin Block 1</div>
         </div>
       `,
       choices: [' ']
     });
 
-    // Block 1 的 16 个随机平衡试次（trial_index: 1 ~ 16）
+    // Block 1: 16 randomized balanced trials (trial_index: 1 ~ 16)
     timeline.push(...buildBlockTrials(1, 'prosaccade', 1));
 
-    // Step 5：Block 2 指导语 — 反向眼跳（Antisaccade）
+    // Step 7: Block 2 Instructions — Antisaccade
     timeline.push({
       type: jsPsychHtmlKeyboardResponse,
       stimulus: `
         <div class="exp-card">
           <div style="text-align:center;">
-            <span class="exp-badge badge-anti">Block 2 / 2 · 反向眼跳任务 (Antisaccade)</span>
+            <span class="exp-badge badge-anti">Block 2 / 2 &middot; Antisaccade Task</span>
           </div>
-          <h2>第二组块：反向眼跳（看反方向！）</h2>
+          <h2>Block 2: Antisaccade (Look AWAY from the Red Dot!)</h2>
           <div class="instruction-box anti">
-            <strong>请注意规则已改变！</strong><br />
-            1. 每个试次开始时，请先注视屏幕正中央的黑色 <strong>+</strong> 号；<br />
-            2. 随后屏幕左侧或右侧会出现一个<strong>红色圆点</strong>；<br />
-            3. 请<strong>克制不要看红点</strong>，而是<strong>尽可能快且准确地将视线看向屏幕对称的反方向位置</strong>！
+            <strong>Rule Change!</strong><br />
+            1. At the start of each trial, fixate on the black central cross (<strong>+</strong>);<br />
+            2. A <strong>red dot</strong> will then appear on either the left or right side of the screen;<br />
+            3. <strong>Resist looking at the red dot!</strong> Instead, <strong>look as quickly and accurately as possible toward the mirror-opposite location on the other side of the screen</strong>!
           </div>
           <div class="schematic-stage">
             <div class="schematic-target-ring left"></div>
             <div class="schematic-cross">+</div>
             <div class="schematic-dot right"></div>
-            <div class="schematic-label">示例：红点出现在右侧 → 视线迅速看向左侧对称位置（绿色虚线圈）</div>
+            <div class="schematic-label">Example: Red dot on the right &rarr; Look to the mirror-opposite left position (green dashed ring)</div>
           </div>
           <p style="font-size:14px; color:#4b5563; text-align:center;">
-            本组块共 16 个试次，无需任何按键反应，只需移动视线。
+            This block contains 16 trials. No keyboard responses are needed—simply move your eyes.
           </p>
-          <div class="key-hint">请确认理解新规则后，按 <span class="key-cap">空格键 Space</span> 开始第二组块</div>
+          <div class="key-hint">Once you understand the new rule, press <span class="key-cap">Space</span> to begin Block 2</div>
         </div>
       `,
       choices: [' ']
     });
 
-    // Block 2 的 16 个随机平衡试次（trial_index: 17 ~ 32）
+    // Block 2: 16 randomized balanced trials (trial_index: 17 ~ 32)
     timeline.push(...buildBlockTrials(2, 'antisaccade', 17));
 
-    // Step 6：实验结束、停止记录、会话上报与硬件释放
+    // Step 8: Finish experiment, stop recording, report session & release camera
     let estimatedFps = 0;
     let gazeExportFormat = 'xlsx';
 
@@ -1333,14 +1331,14 @@
           estimatedFps = roundNum(gazeRecords.length / ((gazeSessionEndMs - gazeSessionStartMs) / 1000), 1);
         }
 
-        // 退出全屏，便于查看结束页与浏览器下载栏
+        // Exit fullscreen so the summary page and browser download bar are visible
         try {
           if (document.fullscreenElement && document.exitFullscreen) {
             await document.exitFullscreen();
           }
         } catch (_) {}
 
-        // 1. 先自动导出眼动数据，间隔 400ms 再导出行为表（避免浏览器拦截连续下载）
+        // 1. Export gaze dataset first, then wait 400 ms before exporting behavior CSV
         try {
           gazeExportFormat = downloadGazeData();
         } catch (e) {
@@ -1355,7 +1353,7 @@
           console.error('Auto download behavior CSV failed:', e);
         }
 
-        // 2. 清理监听、上报完成并关闭摄像头
+        // 2. Clear listener, report session completion, and release webcam
         try {
           GazeFollower2.clearGazeListener();
         } catch (_) {}
@@ -1374,7 +1372,7 @@
       }
     });
 
-    // Step 7：结束页数据质检面板与手动双下载保障
+    // Step 9: End-of-experiment Data QC Summary & Manual Download Fallback
     timeline.push({
       type: jsPsychHtmlKeyboardResponse,
       stimulus: () => {
@@ -1391,41 +1389,41 @@
 
         const gazeFileLabel = gazeExportFormat === 'xlsx'
           ? `${subjId}_antisaccade_gaze.xlsx`
-          : `${subjId}_antisaccade_gaze.csv（SheetJS 离线降级）`;
+          : `${subjId}_antisaccade_gaze.csv (CSV fallback)`;
 
         return `
           <div class="exp-card">
-            <h2 style="color:#059669;">实验已完成，感谢您的参与！</h2>
+            <h2 style="color:#059669;">Experiment Complete — Thank You!</h2>
             <p style="text-align:center; color:#4b5563; margin-top:-4px;">
-              眼动追踪与摄像头已安全关闭。数据文件已尝试自动下载，如浏览器拦截了多文件下载，请点击下方按钮手动保存。
+              Eye tracking and your webcam have been safely shut down. Your data files were queued for automatic download; if your browser blocked multiple downloads, use the buttons below to save them manually.
             </p>
 
             <div class="qc-grid">
               <div class="qc-item">
-                <div class="qc-label">被试编号 (Subject ID)</div>
+                <div class="qc-label">Participant ID</div>
                 <div class="qc-value">${subjId}</div>
               </div>
               <div class="qc-item">
-                <div class="qc-label">完成试次数 (Completed Trials)</div>
+                <div class="qc-label">Completed Trials</div>
                 <div class="qc-value">${completedTrialsCount} / 32</div>
               </div>
               <div class="qc-item">
-                <div class="qc-label">有效眼动采样总帧数</div>
+                <div class="qc-label">Valid Gaze Samples</div>
                 <div class="qc-value">${gazeRecords.length.toLocaleString()}</div>
               </div>
               <div class="qc-item">
-                <div class="qc-label">估算平均采样帧率 (FPS)</div>
+                <div class="qc-label">Estimated Sampling Rate</div>
                 <div class="qc-value">${estimatedFps} Hz</div>
               </div>
             </div>
 
-            <div style="font-weight:700; margin-top:16px;">Trigger 事件打标质检汇总</div>
+            <div style="font-weight:700; margin-top:16px;">Trigger Event Quality Control Summary</div>
             <table class="trigger-table">
               <thead>
                 <tr>
                   <th style="width:90px;">Trigger</th>
-                  <th>事件含义</th>
-                  <th style="width:90px;">触发次数</th>
+                  <th>Event Description</th>
+                  <th style="width:90px;">Count</th>
                 </tr>
               </thead>
               <tbody>
@@ -1435,10 +1433,10 @@
 
             <div class="download-actions">
               <button type="button" class="jspsych-btn" id="btn-redownload-gaze">
-                重新下载眼动数据 (${gazeFileLabel})
+                Download Gaze Data (${gazeFileLabel})
               </button>
               <button type="button" class="jspsych-btn btn-secondary" id="btn-redownload-behavior">
-                重新下载行为表 (${subjId}_antisaccade_behavior.csv)
+                Download Behavior CSV (${subjId}_antisaccade_behavior.csv)
               </button>
             </div>
           </div>
@@ -1457,7 +1455,7 @@
       }
     });
 
-    // 启动实验
+    // Launch experiment
     jsPsych.run(timeline);
   </script>
 </body>

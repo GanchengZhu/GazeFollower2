@@ -204,16 +204,16 @@ for fi in range(n_frames):
     if tr is None:
         # Pre-Block 1 or Inter-Block Transition Card
         if t_now < trials[0]['t_fix']:
-            card_title = 'Block 1 / 2 · 正向眼跳任务 (Prosaccade)'
-            card_sub = '红点出现在哪一侧，视线迅速看向哪一侧  ·  即将开始'
+            card_title = 'Block 1 / 2 · Prosaccade Task'
+            card_sub = 'Look directly AT the red dot as quickly and accurately as possible · Starting soon'
             badge_col = NPG_NAVY
         elif t_now < trials[16]['t_fix']:
-            card_title = 'Block 2 / 2 · 反向眼跳任务 (Antisaccade)'
-            card_sub = '规则已切换：克制不看红点，迅速看向屏幕对称的反方向！'
+            card_title = 'Block 2 / 2 · Antisaccade Task'
+            card_sub = 'Rule change: Resist looking at the red dot — look to the mirror-opposite side!'
             badge_col = NPG_RED
         else:
-            card_title = '实验已完成 (32 / 32 试次)'
-            card_sub = 'Participant 001 · 全部眼动数据已保存'
+            card_title = 'Experiment Complete (32 / 32 Trials)'
+            card_sub = 'Participant 001 · All eye-tracking data saved'
             badge_col = NPG_TEAL
 
         cx0, cy0, cx1, cy1 = W // 2 - 410, H // 2 - 90, W // 2 + 410, H // 2 + 90
@@ -299,7 +299,7 @@ for fi in range(n_frames):
     draw.text((22, 16), 'Subj 001', font=f_hud_b, fill=TEXT_DARK)
 
     if tr is not None:
-        blk_txt = 'Block 1 · 正向眼跳 Prosaccade' if tr['block'] == 1 else 'Block 2 · 反向眼跳 Antisaccade'
+        blk_txt = 'Block 1 · Prosaccade' if tr['block'] == 1 else 'Block 2 · Antisaccade'
         blk_col = NPG_NAVY if tr['block'] == 1 else NPG_RED
         draw_rounded_pill(draw, [120, 12, 385, 44], blk_col + (255,), blk_txt, f_small_b, radius=8)
 
