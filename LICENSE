@@ -1,0 +1,16 @@
+Commercial Software License Agreement
+Copyright (c) 2026 GazeFollower. All rights reserved.
+
+1. Grant of License:
+This software, compiled libraries, and associated demonstration files are provided for evaluation, research demonstration, and authorized commercial use in accordance with official licensing terms issued by GazeFollower.
+
+2. Restrictions:
+- The compiled WebAssembly binaries, encrypted model weights, and distribution assets may not be decompiled, disassembled, or reverse engineered.
+- Unauthorized redistribution, sublicensing, or mirroring of the proprietary binaries outside authorized channels is strictly prohibited.
+- Live demonstration services and model access are subject to domain verification and server-assisted session authorization.
+
+3. Warranty Disclaimer:
+The software is provided "AS IS", without warranty of any kind, express or implied. In no event shall the authors or copyright holders be liable for any claim, damages, or other liability arising from the use of the software.
+
+For commercial licensing, enterprise deployment, or SDK inquiries, please visit:
+https://gazefollower.com
